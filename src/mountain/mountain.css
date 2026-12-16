@@ -79,6 +79,13 @@ h1, h2, p { margin: 0; }
 .camp-digest .camp-links { margin: .45rem 0 0; }
 .mountain-card-extra .camp-links, .mountain-card-extra .camp-digest { margin: 1.3rem 0 0; max-width: 30em; }
 .mountain-card-extra .camp-digest .camp-links { margin-top: .45rem; }
+/* The trailhead's route board: number, name and height in columns, the summit at the bottom, then the two off the trail. */
+.camp-board { display: grid; grid-template-columns: auto 1fr auto; gap: .3rem 1rem; max-width: 22em; }
+.camp-board li, .camp-board a { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: baseline; }
+.board-mark { font: .7rem/1.9 var(--mono); letter-spacing: .08em; color: var(--lantern); text-align: right; }
+.camp-board .link-text { font: .68rem/1.9 var(--mono); letter-spacing: .12em; text-align: right; font-variant-numeric: tabular-nums; }
+.camp-board .link-title { line-height: 1.25; cursor: pointer; }
+.camp-board li:hover .link-title, .camp-board a:focus-visible .link-title { color: var(--lantern); }
 
 /* No WebGL2: the list sits over a still of the mountain. */
 .mountain-static body { background: linear-gradient(90deg, #050816e6 0%, #050816b3 45%, #05081666 100%), url(social.jpg) center / cover fixed; }
@@ -408,6 +415,8 @@ h1, h2, p { margin: 0; }
   /* The card has the foot of a phone's screen: the instruments by name only, in a row; what the Notes hold in a line. */
   .mountain-card-extra .camp-links { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; margin-top: 1rem; }
   .mountain-card-extra .link-text, .mountain-card-extra .digest-label, .mountain-card-extra .camp-digest .camp-links { display: none; }
+  .mountain-card-extra .camp-board { display: flex; max-width: none; }
+  .mountain-card-extra .camp-board li, .mountain-card-extra .camp-board a { display: inline-flex; gap: .4rem; align-items: baseline; }
   .mountain-card-extra .camp-digest { margin-top: 1rem; }
   /* On a phone the sound switch sits under the name and the answering line under the top bar; the card has the bottom. */
   .js:not(.mountain-static) .mountain-sound { right: auto; bottom: auto; left: max(22px, calc(env(safe-area-inset-left) + 16px)); top: calc(var(--top) + 62px); gap: .5rem; }

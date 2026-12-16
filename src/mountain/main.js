@@ -155,7 +155,8 @@ async function start() {
     const link = item.querySelector('a');
     return {
       item, id: item.id, link, kicker: item.dataset.kicker || '', title: link.querySelector('.camp-title')?.textContent || '', text: item.querySelector('p')?.textContent || '',
-      href: link.hasAttribute('data-pending') ? null : link.getAttribute('href'), pending: item.dataset.pendingText || null, ...more
+      href: link.hasAttribute('data-pending') ? null : link.getAttribute('href'), pending: item.dataset.pendingText || null, board: item.hasAttribute('data-board'),
+      mark: link.querySelector('.camp-number')?.textContent || '', ...more
     };
   };
   const data = items.map(item => record(item, { model: item.dataset.model || null }));
@@ -468,10 +469,11 @@ async function start() {
     event.preventDefault();
     enter(state.index, entry.href, event);
   });
-  // The Photography card's prints open their own pages through the lens.
+  // The Photography card's prints, and the ways straight in that other cards list, open their pages through the lens.
+  // (The route board's own links fly to a stop instead, and have already said so.)
   ui['card-extra']?.addEventListener('click', event => {
     const link = event.target.closest?.('a[href]');
-    if (!link || modified(event) || !isCamp(state.index)) return;
+    if (!link || event.defaultPrevented || modified(event) || !isCamp(state.index)) return;
     event.preventDefault();
     enter(state.index, link.getAttribute('href'), event);
   });
@@ -496,12 +498,32 @@ async function start() {
       quote.append(body, by);
       ui['card-extra'].append(quote);
     }
+    // A route board (the trailhead's) lists every other stop with its height; a click flies there.
+    if (entry.board) ui['card-extra'].append(routeBoard(index));
     ui['card-link'].hidden = !entry.href;
-    ui['card-pending'].hidden = Boolean(entry.href);
+    ui['card-pending'].hidden = Boolean(entry.href) || entry.board;
     ui['card-pending'].textContent = entry.pending || 'Trail under construction';
     if (entry.href) ui['card-link'].href = entry.href;
     ui.card.hidden = false;
     requestAnimationFrame(() => ui.card.classList.add('is-visible'));
+  }
+
+  function routeBoard(from) {
+    const list = document.createElement('ol');
+    list.className = 'camp-extra camp-links camp-board';
+    for (const [i, entry] of [...stops.filter(([i]) => isCamp(i) && i !== from), ...[BELOW, ABOVE].filter(i => chapters.has(i)).map(i => [i, chapters.get(i)])]) {
+      const row = document.createElement('li'), link = document.createElement('a'), mark = document.createElement('span'), title = document.createElement('span'), height = document.createElement('span');
+      link.href = '#' + entry.id;
+      mark.className = 'board-mark'; mark.textContent = entry.mark;
+      title.className = 'link-title'; title.textContent = entry.title;
+      height.className = 'link-text';
+      height.textContent = i === ABOVE ? MOON_KM.toLocaleString('en-US') + ' km' : meters(isCamp(i) ? camps[i].y : HEART.at[1]).toLocaleString('en-US') + ' m';
+      link.append(mark, title, height);
+      link.addEventListener('click', event => { if (modified(event)) return; event.preventDefault(); go(i); });
+      row.append(link);
+      list.append(row);
+    }
+    return list;
   }
 
   function markRoute(index) {
