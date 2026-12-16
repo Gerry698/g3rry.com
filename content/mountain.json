@@ -36,8 +36,9 @@
       "id": "moonward",
       "kicker": "Beyond the summit",
       "title": "Moonward",
-      "description": "Past the last flag the trail turns into stars. Nothing is built up here yet: only the quiet, and room.",
-      "pending": "Uncharted"
+      "description": "Past the last flag the trail turns into stars, one for every field in my notes: the brighter, the more there is to read, and a line wherever one leads on to the next. Choose a star to open it.",
+      "href": "https://notes.g3rry.com/",
+      "chart": "notes"
     }
   }
 }

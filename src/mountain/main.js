@@ -10,6 +10,7 @@ import { createSkyMenu, panel } from './sky-menu.js';
 import { createGlobe } from './globe.js';
 import { HEART } from './beyond.js';
 import { createAudio } from './audio.js';
+import { createStarmap } from './starmap.js';
 
 const root = document.documentElement;
 const canvas = document.querySelector('#mountain-canvas');
@@ -165,6 +166,21 @@ async function start() {
   if (ABOVE === items.length) chapters.set(ABOVE, record(beyondItems.above, { model: 'above' }));
   const stop = index => isCamp(index) ? data[index] : chapters.get(index) || null;
   const stops = [...data.map((entry, index) => [index, entry]), ...chapters];
+  // Moonward's sky can hold the notes as a chart of stars (starmap.js); choosing one turns the page to it.
+  let starmap = null;
+  if (chapters.has(ABOVE) && beyondItems.above.dataset.chart) {
+    try {
+      starmap = createStarmap(JSON.parse(beyondItems.above.dataset.chart), {
+        // In the page after the card, so the keys reach the card's words and link before the stars.
+        after: ui.card || document.querySelector('.mountain-stage'),
+        open(href, event) {
+          const origin = event && event.clientX ? [event.clientX / innerWidth, event.clientY / innerHeight] : [.5, .5];
+          if (window.g3veil) window.g3veil.leave({ effect: 'page', href, origin });
+          else location.href = href;
+        }
+      });
+    } catch (error) { console.error(error); }
+  }
   const indexOfHash = () => { const found = stops.find(([, entry]) => '#' + entry.id === location.hash); return found ? found[0] : null; };
   // How far up the trail a stop counts as (lit dots, the climber, the valley's weather): the Heart as the opening
   // view, Moonward as the summit.
@@ -853,6 +869,12 @@ async function start() {
     if (!inside && ABOVE === items.length && at !== ABOVE && palette.moon > .5) {
       const moon = renderer.beyond.moonState({ palette, eye, beyond });
       projected.push(onScreen(moon.center, ABOVE, Math.max(26, moon.size / (fov / 2) * box[1] / 2)));
+    }
+    if (starmap) {
+      // Laid against the resting view out there (no drift, no pointer), and out only while the lens is at rest there.
+      const shown = state.index === ABOVE && !state.travel && !free && !debugPose;
+      if (shown) starmap.place(spacePose(renderer.beyond.away, 0, [0, 0], layout), layout, FOV[aspect < 1 ? 'portrait' : 'landscape'] * Math.PI / 180, aspect);
+      starmap.update(viewProj, eye, box, shown);
     }
     if (ui.altitude && !loading.active) {
       // The meter reads the lens, except at rest at a stop, where it settles on the stop's own height (the card's), so
