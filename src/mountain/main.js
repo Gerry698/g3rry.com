@@ -26,7 +26,7 @@ const meters = y => Math.round(900 + y * 340);
 // The moon's mean distance, where the altitude meter ends up on the way there.
 const MOON_KM = 384400, altitudeUnit = document.querySelector('#mountain-altitude + span');
 // Entering a camp's page closes the mountain into black with the camp's own effect (veil.js).
-const VEILS = { photography: 'iris', phantom: 'points', mailboxes: 'envelope', summit: 'tent', trailhead: 'tent', below: 'geode', above: 'eclipse' };
+const VEILS = { photography: 'iris', phantom: 'points', survey: 'reticle', hut: 'page', mailboxes: 'envelope', summit: 'tent', trailhead: 'tent', below: 'geode', above: 'eclipse' };
 // Sound is off until the visitor turns it on; the choice and the music are remembered (audio.js). The recordings'
 // addresses come with the page (the build hashes them).
 const sound = createAudio({ sounds: (() => { try { return JSON.parse(document.querySelector('#mountain-sound')?.dataset.sounds || '{}'); } catch { return {}; } })() });
@@ -669,7 +669,7 @@ async function start() {
   }
 
   // Rendering
-  let scaleFactor = 1, frameTimes = [], last = performance.now(), cueArmed = false;
+  let scaleFactor = 1, frameTimes = [], last = performance.now(), cueArmed = false, hold = 0, heldMetres = 0;
   function resize() {
     const dpr = Math.min(devicePixelRatio || 1, quality.dpr) * scaleFactor;
     const width = Math.max(1, Math.round(canvas.clientWidth * dpr)), height = Math.max(1, Math.round(canvas.clientHeight * dpr));
@@ -835,8 +835,13 @@ async function start() {
       projected.push(onScreen(moon.center, ABOVE, Math.max(26, moon.size / (fov / 2) * box[1] / 2)));
     }
     if (ui.altitude && !loading.active) {
-      // On the way to the moon the metres run out: the count goes on in kilometres to the moon's distance.
-      const metres = lerp(meters(eye[1]), MOON_KM * 1000, state.sky ** 3), far = metres >= 1e5, unit = far ? 'km' : 'm';
+      // The meter reads the lens, except at rest at a stop, where it settles on the stop's own height (the card's), so
+      // the summit register does not read lower than the summit while the lens frames it from below. On the way to the
+      // moon the metres run out: the count goes on in kilometres to the moon's distance.
+      const held = state.travel || free ? null : isCamp(state.index) ? meters(camps[state.index].y) : state.index === BELOW ? meters(HEART.at[1]) : null;
+      if (held !== null) heldMetres = held;
+      hold = lerp(hold, held === null ? 0 : 1, Math.min(1, delta * 2.5));
+      const metres = lerp(lerp(meters(eye[1]), heldMetres, hold), MOON_KM * 1000, state.sky ** 3), far = metres >= 1e5, unit = far ? 'km' : 'm';
       ui.altitude.textContent = Math.round(far ? metres / 1000 : metres).toLocaleString('en-US');
       if (altitudeUnit && altitudeUnit.textContent !== unit) altitudeUnit.textContent = unit;
     }
@@ -872,10 +877,11 @@ async function start() {
       if (Math.abs(next - scaleFactor) > .01) { scaleFactor = next; resize(); }
     }
   }
-  // The ground's own sounds (the waterfall, the fire, the valley's rain and thunder) are not heard above Camp III: on
-  // the trail they fade out from Camp II to just past Camp III, in the free camera with height, and out at the moon.
-  const third = camps[Math.min(2, camps.length - 1)];
-  const groundHeard = eye => (1 - state.sky) * (free ? 1 - smoothstep(third.y - .2, third.y + 1.2, eye[1]) : 1 - smoothstep(1.2, 2.5, state.progress));
+  // The ground's own sounds (the waterfall, the fire, the valley's rain and thunder) are not heard on the upper half of
+  // the climb: on the trail they fade out from 30 % of the way up to just past half way (Camp II to Camp III with five
+  // camps), in the free camera with height, and out at the moon.
+  const span = camps.length - 1, middle = camps[Math.round(span / 2)];
+  const groundHeard = eye => (1 - state.sky) * (free ? 1 - smoothstep(middle.y - .2, middle.y + 1.2, eye[1]) : 1 - smoothstep(.3 * span, .625 * span, state.progress));
   // The browser's own colour around the page (the status bar, the strip under a toolbar, overscroll) follows the sky
   // at the top of the frame, so the mountain reads edge to edge even where the browser paints a flat colour.
   const themeMeta = document.querySelector('meta[name="theme-color"]');

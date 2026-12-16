@@ -36,7 +36,7 @@ const campIds = new Set();
 for (const camp of mountain.camps) {
   if (!/^[a-z][a-z0-9-]*$/.test(camp.id) || campIds.has(camp.id) || !camp.title || !camp.description) throw new Error('Invalid mountain camp: ' + camp.id);
   if (camp.href !== undefined && !/^\/(?!\/)|^https:\/\/[a-z0-9.-]+\.g3rry\.com\//.test(camp.href)) throw new Error('Camp links must be site paths or g3rry.com subdomains: ' + camp.id);
-  if (camp.model !== undefined && !['trailhead', 'photography', 'phantom', 'mailboxes', 'summit'].includes(camp.model)) throw new Error('Unknown camp model: ' + camp.model);
+  if (camp.model !== undefined && !['trailhead', 'photography', 'phantom', 'survey', 'hut', 'mailboxes', 'summit'].includes(camp.model)) throw new Error('Unknown camp model: ' + camp.model);
   campIds.add(camp.id);
 }
 // Two chapters off the trail: one inside the mountain (below), one past the summit (above). Each is a stop of its own
