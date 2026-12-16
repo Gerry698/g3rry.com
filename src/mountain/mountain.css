@@ -198,10 +198,7 @@ h1, h2, p { margin: 0; }
 .sound-volume input::-moz-range-thumb { width: 9px; height: 9px; border: 0; border-radius: 50%; background: var(--lantern); }
 .sound-volume input:focus-visible { outline: 1px solid var(--mist); outline-offset: 2px; }
 
-.mountain-hint { position: fixed; left: 50%; bottom: calc(var(--bottom) + 30px); z-index: 3; transform: translateX(-50%); animation: mountain-fade 1s ease .3s backwards; display: grid; justify-items: center; gap: .7rem; font: .66rem/1 var(--mono); letter-spacing: .24em; text-transform: uppercase; color: var(--mist); }
-.mountain-hint i { width: 1px; height: 34px; background: linear-gradient(var(--mist), transparent); animation: mountain-drop 2.2s cubic-bezier(.6, 0, .3, 1) infinite; transform-origin: top; }
 @keyframes mountain-fade { from { opacity: 0; } }
-@keyframes mountain-drop { 0% { transform: scaleY(0); opacity: 1; } 60% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
 
 /* Loading: the skyline the first view will show, traced at build time (scripts/mountain-ridge.mjs), climbs from both
    edges to the summit as the mountain is built and its shaders compile; then the mountain fades in under its own
@@ -383,7 +380,7 @@ h1, h2, p { margin: 0; }
 
 /* Debug: previews that pause animation frames also freeze transitions mid-way. */
 .mountain-still *, .mountain-still *::before, .mountain-still *::after { transition: none !important; animation: none !important; }
-.mountain-clean .mountain-top, .mountain-clean .mountain-main, .mountain-clean .mountain-hint, .mountain-clean .mountain-stage::before, .mountain-clean .mountain-stage::after, .mountain-clean .mountain-loader, .mountain-clean .mountain-nudge, .mountain-clean .mountain-sound { display: none !important; }
+.mountain-clean .mountain-top, .mountain-clean .mountain-main, .mountain-clean .mountain-stage::before, .mountain-clean .mountain-stage::after, .mountain-clean .mountain-loader, .mountain-clean .mountain-nudge, .mountain-clean .mountain-sound { display: none !important; }
 
 @media (max-aspect-ratio: 9/10) {
   .js:not(.mountain-static) .mountain-stage::after { background: linear-gradient(0deg, #050816b3 0%, #05081666 30%, #05081600 55%); }
@@ -402,7 +399,6 @@ h1, h2, p { margin: 0; }
   .sound-volume input { width: 56px; }
   .js:not(.mountain-static) .mountain-nudge { bottom: auto; top: calc(var(--top) + 108px); white-space: normal; text-align: center; width: max-content; max-width: 78vw; line-height: 1.5; border-radius: 18px; }
   .js:not(.mountain-static) .camp-title { display: none; }
-  .mountain-hint { display: none; }
   .mountain-top { padding: max(22px, calc(var(--top) + 10px)) max(22px, calc(env(safe-area-inset-right) + 16px)) 22px max(22px, calc(env(safe-area-inset-left) + 16px)); }
   /* Phones stack the instruments; the panels sit at the foot of the screen like the cards, smaller. */
   .js:not(.mountain-static) .mountain-stage::before { background: linear-gradient(0deg, #050816cc 0%, #05081699 38%, #05081600 62%); }
@@ -425,7 +421,7 @@ h1, h2, p { margin: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .js:not(.mountain-static) .mountain-intro, .js:not(.mountain-static) .mountain-card { transition-duration: .2s; transform: none; }
-  .mountain-hint i, .js:not(.mountain-static) .mountain-intro > *, .mountain-sound-on .sound-bars i, .js:not(.mountain-static) .is-called .camp-number::after { animation: none; }
+  .js:not(.mountain-static) .mountain-intro > *, .mountain-sound-on .sound-bars i, .js:not(.mountain-static) .is-called .camp-number::after { animation: none; }
   .mountain-sound-on .sound-bars i { height: var(--bar, 10px); }
   .mountain-loader.is-done { transition-duration: .4s; transition-delay: 0s; }
   .js:not(.mountain-static) .mountain-almanac, .js:not(.mountain-static) .mountain-freecam { transform: none; transition-duration: .2s; transition-delay: 0s; }

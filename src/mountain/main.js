@@ -16,7 +16,7 @@ const canvas = document.querySelector('#mountain-canvas');
 const items = [...document.querySelectorAll('#mountain-route > li')];
 // The chapters off the trail: one inside the mountain, one past the summit (beyond.js).
 const beyondItems = Object.fromEntries([...document.querySelectorAll('#mountain-beyond > li')].map(item => [item.dataset.beyond, item]));
-const ui = Object.fromEntries(['intro', 'begin', 'card', 'card-kicker', 'card-title', 'card-text', 'card-extra', 'card-link', 'card-pending', 'altitude', 'hint', 'loader', 'nudge', 'sound', 'sound-toggle', 'sound-themes', 'sound-volume', 'freecam']
+const ui = Object.fromEntries(['intro', 'begin', 'card', 'card-kicker', 'card-title', 'card-text', 'card-extra', 'card-link', 'card-pending', 'altitude', 'loader', 'nudge', 'sound', 'sound-toggle', 'sound-themes', 'sound-volume', 'freecam']
   .map(id => [id, document.querySelector('#mountain-' + id)]));
 const params = new URLSearchParams(location.search);
 const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
@@ -233,7 +233,6 @@ async function start() {
     state.started = true;
     showCard(null);
     root.classList.toggle('mountain-climbing', stop(index) !== null);
-    ui.hint && (ui.hint.hidden = true);
     markRoute(index);
     tellSound();
   }
@@ -341,7 +340,6 @@ async function start() {
     history.replaceState(null, '', location.pathname + location.search);
     root.classList.remove('mountain-climbing');
     root.classList.add('mountain-free');
-    if (ui.hint) ui.hint.hidden = true;
     sky.dismissCue();
     freeView.show();
     tellSound();
@@ -922,14 +920,13 @@ async function start() {
     state.index = index; state.progress = progressOf(index); state.started = true; state.travel = null;
     state.inside = index === BELOW; state.sky = index === ABOVE ? 1 : 0; state.arrived = clock;
     root.classList.toggle('mountain-climbing', stop(index) !== null);
-    if (ui.hint && index !== IDLE) ui.hint.hidden = true;
     markRoute(index); showCard(index);
     if (index !== IDLE) prefetch(stop(index).href);
     tellSound();
   }
   const initial = indexOfHash();
   if (initial !== null) place(initial);
-  else { if (ui.hint) ui.hint.hidden = false; tellSound(); }
+  else tellSound();
   if (ui.begin) ui.begin.hidden = false;
   schedule(frame);
 
