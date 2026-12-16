@@ -229,6 +229,7 @@ h1, h2, p { margin: 0; }
 .js:not(.mountain-static) .mountain-sound {
   display: flex; position: fixed; right: var(--right); bottom: calc(var(--bottom) + 22px); z-index: 4; align-items: center; gap: .9rem;
   font: .66rem/1 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--mist); transition: opacity .9s ease .2s, visibility 0s;
+  text-shadow: 0 0 3px #05081680, 0 1px 14px #050816a6;
 }
 .js:not(.mountain-static):not(.mountain-live) .mountain-sound { opacity: 0; visibility: hidden; }
 .mountain-sound button { display: inline-flex; align-items: center; gap: .6rem; padding: .55rem .25rem; border: 0; background: none; letter-spacing: inherit; text-transform: inherit; transition: color .25s, opacity .25s; }
@@ -245,10 +246,11 @@ h1, h2, p { margin: 0; }
 .sound-themes button { gap: .5rem; padding: .55rem .45rem; opacity: .55; }
 .sound-themes button:hover { opacity: 1; }
 .sound-themes b { font-weight: 400; }
-.sound-themes span { display: none; }
+/* Only the chosen theme shows its name; the other keeps it for a screen reader, which would otherwise read "II". */
+.sound-themes span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .sound-themes [aria-checked="true"] { opacity: 1; color: var(--paper); }
 .sound-themes [aria-checked="true"] b { color: var(--lantern); }
-.sound-themes [aria-checked="true"] span { display: inline; }
+.sound-themes [aria-checked="true"] span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 /* The volume: a hairline with a lantern on it, like the sky menu's strength. */
 .sound-volume { display: flex; align-items: center; padding-left: .9rem; border-left: 1px solid var(--faint); }
 .sound-volume[hidden] { display: none; }
@@ -466,8 +468,12 @@ h1, h2, p { margin: 0; }
   .mountain-card-extra .camp-digest { margin-top: 1rem; }
   /* On a phone the sound switch sits under the name and the answering line under the top bar; the card has the bottom. */
   .js:not(.mountain-static) .mountain-sound { right: auto; bottom: auto; left: max(22px, calc(env(safe-area-inset-left) + 16px)); top: calc(var(--top) + 62px); gap: .5rem; }
-  .sound-label, .sound-themes [aria-checked="true"] span { display: none; }
+  /* There the words go once the sound is on, when the moving bars say it and the themes need the room; while it is
+     off they stay, or the switch is four dots. Out of sight they are still read out. */
+  .mountain-sound-on .sound-label, .sound-themes [aria-checked="true"] span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .sound-themes, .sound-volume { padding-left: .5rem; }
+  /* The sentence about the site opens below the switch, not across it. */
+  .mountain-about { top: calc(100% + 2.9rem); }
   .sound-volume input { width: 56px; }
   .js:not(.mountain-static) .mountain-nudge { bottom: auto; top: calc(var(--top) + 108px); white-space: normal; text-align: center; width: max-content; max-width: 78vw; line-height: 1.5; border-radius: 18px; }
   .js:not(.mountain-static) .camp-title { display: none; }
