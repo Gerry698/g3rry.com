@@ -35,10 +35,12 @@ export function createStarmap(chart, { after, open, home = 'https://notes.g3rry.
   const lines = chart.lines.map(([a, b]) => ({ a, b, node: element('line', {}, lineLayer) }));
   const stars = chart.stars.map((star, i) => {
     const link = element('a', { href: home + '#/d/' + encodeURIComponent(star.id), class: 'chart-star', 'aria-label': star.name + ', ' + star.count + ' explanation' + (star.count === 1 ? '' : 's') }, starLayer);
-    const size = 1.3 + Math.sqrt(star.count) * .55;
+    // The more a field holds the larger and the brighter its star: about twice across, from two explanations to
+    // sixteen, as the magnitudes on a printed chart are, so that the difference is seen without being looked for.
+    const weight = Math.sqrt(star.count), size = .7 + weight * .8;
     element('circle', { class: 'star-reach', r: 15 }, link);
     element('circle', { class: 'star-halo', r: (size * 3.4).toFixed(2), fill: 'url(#chart-glow)' }, link);
-    element('circle', { class: 'star-core', r: size.toFixed(2) }, link);
+    element('circle', { class: 'star-core', r: size.toFixed(2), 'fill-opacity': Math.min(1, .62 + weight * .1).toFixed(2) }, link);
     link.style.setProperty('--twinkle', (2.6 + (i * 7 % 11) * .37).toFixed(2) + 's');
     link.style.setProperty('--delay', (-(i * 13 % 17) * .29).toFixed(2) + 's');
     return { ...star, link, size, dir: null, at: [0, 0], seen: false };

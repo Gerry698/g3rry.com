@@ -132,7 +132,7 @@ h1, h2, p { margin: 0; }
 .star-reach { fill: transparent; }
 .star-core { fill: #fff6e2; }
 .star-halo { animation: chart-twinkle var(--twinkle, 3s) ease-in-out var(--delay, 0s) infinite alternate; transform-box: fill-box; transform-origin: center; }
-.chart-star.is-named .star-core, .chart-star:focus-visible .star-core { fill: var(--lantern); }
+.chart-star.is-named .star-core, .chart-star:focus-visible .star-core { fill: var(--lantern); fill-opacity: 1; }
 .chart-star.is-named .star-halo, .chart-star:focus-visible .star-halo { animation: none; transform: scale(1.5); }
 .has-named .chart-star:not(.is-named) { opacity: .55; }
 .chart-label { opacity: 0; transition: opacity .2s; }
