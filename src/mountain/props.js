@@ -15,6 +15,8 @@ const COLORS = {
 const MAILBOXES = ['#b8483a', '#3f6f8f', '#d9b44a', '#5e8c5a', '#e8e2d6', '#7a5c8e'].map(paint);
 const PENNANTS = ['#ffd27a', '#f2f0ea', '#c8553d', '#4f9a94', '#4a6fa5'].map(paint);
 export const MAX_PENNANTS = 12;
+// Flags planted by those who finished Strata (the hunt): the newest this many stand on the summit.
+export const MAX_STRATA = 12;
 
 // Every vertex also carries a cloth attribute: how far along the cloth it is (0 on anything rigid), a wave phase whose
 // whole part numbers a summit pennant (0 for everything else), and the sideways direction the shader waves it.
@@ -250,6 +252,23 @@ export function buildProps(surface, camps, extra = null) {
         const s = (k + .5) / MAX_PENNANTS, p0 = string(s - .03), p1 = string(s + .03), tip = add(string(s), [0, -.1, 0]);
         const cloth = p => [Math.min(1, (p0[1] - p[1]) / .1), 2 * (k + 1) + .5, side[0] * .07, side[2] * .07];
         push([p0, p1, tip], PENNANTS[k % PENNANTS.length], 0, cloth);
+      }
+      // Strata's flags: small flags on thin poles in two loose rings on the summit's slopes, the first planted at the
+      // front (towards the view), then out to both sides and round the back, clear of the register (at about 40°) and
+      // of the pennants' string (about -35°). Flag k carries the number 101 + k (aFlag.y): the renderer shows one per
+      // flag planted and paints its cloth in the planter's colour (propVertex, uStrata); its pole goes with it.
+      const planted = [-5, 20, 62, -66, 82, -86, 102, -106, 122, -126, 142, 162];
+      for (let k = 0; k < MAX_STRATA; k++) {
+        const turn = planted[k] * Math.PI / 180, reach = k % 2 ? .48 : .36;
+        const [x, z] = offset(Math.cos(turn) * reach, Math.sin(turn) * reach), foot = ground(x, z, -.02), tip = add(foot, [0, .21, 0]);
+        const code = 2 * (101 + k), pole = () => [0, code, 0, 0];
+        for (const d of [[.005, 0, 0], [0, 0, .005]]) push([sub(foot, d), add(foot, d), add(tip, d), sub(foot, d), add(tip, d), sub(tip, d)], COLORS.pole, 0, pole);
+        // The cloth streams the same way as the summit's own flag, and ripples like it.
+        const width = .085, height = .052, cloth = (u, v) => add(tip, add(scale(along, width * u), [0, -.004 - height * (1 - v), 0]));
+        for (let s = 0; s < 4; s++) {
+          const u0 = s / 4, u1 = (s + 1) / 4;
+          for (const [u, v] of [[u0, 1], [u0, 0], [u1, 1], [u1, 1], [u0, 0], [u1, 0]]) push([cloth(u, v)], [255, 255, 255], 0, () => [u, code + .5, out[0] * width, out[2] * width]);
+        }
       }
     }
   });

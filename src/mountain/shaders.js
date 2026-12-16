@@ -368,7 +368,9 @@ layout(location = 0) in vec3 aPosition;
 layout(location = 1) in vec4 aColor;
 layout(location = 2) in vec4 aFlag;
 uniform mat4 uViewProj;
-uniform float uTime, uPennants;
+uniform float uTime, uPennants, uStrata;
+// The colours of the Strata flags on the summit (props.js), as sRGB.
+uniform vec3 uStrataColors[12];
 out vec3 vWorld;
 out vec3 vAlbedo;
 out float vGlow;
@@ -381,10 +383,14 @@ void main() {
   float gust = .7 + .3 * sin(uTime * .63 + phase);
   float wave = sin(u * 8.5 - t + v * .9) * .7 + sin(u * 17. - t * 1.6 + phase) * .3;
   p += vec3(aFlag.z, 0., aFlag.w) * wave * u * .17 * gust;
-  // Summit pennants beyond the number of guestbook notes collapse to nothing.
-  if (pennant > uPennants) p = vec3(0., -1e4, 0.);
-  vWorld = p;
+  // Summit pennants beyond the number of guestbook notes collapse to nothing, and Strata flags (101 on) beyond the
+  // number planted; a Strata flag's cloth takes its planter's colour.
   vAlbedo = aColor.rgb * aColor.rgb;
+  if (pennant > 100.) {
+    if (pennant - 100. > uStrata) p = vec3(0., -1e4, 0.);
+    else if (v > .25) { vec3 c = uStrataColors[int(pennant) - 101]; vAlbedo = c * c; }
+  } else if (pennant > uPennants) p = vec3(0., -1e4, 0.);
+  vWorld = p;
   vGlow = 1. - aColor.a;
   gl_Position = uViewProj * vec4(p, 1.);
 }`;

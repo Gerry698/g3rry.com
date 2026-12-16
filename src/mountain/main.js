@@ -1,6 +1,6 @@
 import { createTerrain, QUALITY } from './terrain.js';
 import { buildScene } from './scene.js';
-import { MAX_PENNANTS } from './props.js';
+import { MAX_PENNANTS, MAX_STRATA } from './props.js';
 import { createRenderer, warmUp } from './renderer.js';
 import { PALETTES } from './palettes.js';
 import { perspective, lookAt, multiply, invert, transform, clamp, lerp, easeInOut, smoothstep, mix3, sub, normalize, dot, random, TAU } from './math.js';
@@ -33,6 +33,9 @@ const meters = y => Math.round(900 + y * 340);
 // The moon's mean distance, where the altitude meter ends up on the way there.
 const MOON_KM = 384400, altitudeUnit = document.querySelector('#mountain-altitude + span');
 // Entering a camp's page closes the mountain into black with the camp's own effect (veil.js).
+// The colours a Strata flag can be (the same as on the Strata page), as sRGB.
+const STRATA_COLOURS = Object.fromEntries(Object.entries({ red: '#d2513f', orange: '#e08a3c', yellow: '#e6c45a', green: '#5f9a62', blue: '#4f7fc2', white: '#eee9df' })
+  .map(([name, hex]) => [name, [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)]));
 const VEILS = { photography: 'iris', phantom: 'points', survey: 'reticle', hut: 'page', mailboxes: 'envelope', summit: 'tent', trailhead: 'tent', below: 'geode', above: 'eclipse' };
 // Sound is off until the visitor turns it on; the choice and the music are remembered (audio.js). The recordings'
 // addresses come with the page (the build hashes them).
@@ -171,6 +174,17 @@ async function start() {
       latestNote = notes.pinned?.[0] || notes.entries[0] || null;
       if (isCamp(state.index) && items[state.index].dataset.model === 'summit') showCard(state.index);
     }).catch(() => {});
+  // The flags planted by those who finished Strata (the hunt; hunt/, GET /api/hunt/flags): the newest MAX_STRATA stand
+  // on the summit, each in its planter's colour (props.js, propVertex). None until someone has finished.
+  const strata = { count: 0, colors: new Float32Array(MAX_STRATA * 3) };
+  const plantFlags = list => {
+    const newest = list.slice(-MAX_STRATA);
+    newest.forEach((flag, i) => strata.colors.set(STRATA_COLOURS[flag.colour] || STRATA_COLOURS.white, i * 3));
+    strata.count = newest.length;
+  };
+  if (items.some(item => item.dataset.model === 'summit')) fetch('/api/hunt/flags', { headers: { Accept: 'application/json' } })
+    .then(response => response.ok ? response.json() : Promise.reject(new Error(response.status)))
+    .then(data => plantFlags(Array.isArray(data.flags) ? data.flags : [])).catch(() => {});
 
   // Stops, in the order the wheel walks them: the Heart (below the trail), the opening orbit, the camps from the
   // trailhead to the summit, then Moonward (past it). The two off the trail exist only if the page lists them.
@@ -873,7 +887,7 @@ async function start() {
 
     const markers = {
       progress: state.progress, settled, pillar: [here.x, here.y, here.z, settled], climber: trailAt(state.progress), climberPower: smoothstep(-.4, 0, state.progress) * ahead * (1 - state.sky),
-      ahead, focus: [...(focus || [0, 0, 0]), clearing], pennants, form, pointer: [pointerTarget[0], -pointerTarget[1], reduced.matches ? 0 : pointerPower]
+      ahead, focus: [...(focus || [0, 0, 0]), clearing], pennants, strata, form, pointer: [pointerTarget[0], -pointerTarget[1], reduced.matches ? 0 : pointerPower]
     };
     // The moon in the sky stays where the hour has it, unless the flight goes to one of its own (aimFrom: the one in
     // the sky is behind the lens, or under the horizon). Then that one fades where the lens cannot see it, behind it,
@@ -1073,6 +1087,8 @@ async function start() {
     hide(...names) { debugHide = new Set(names); return this.settle(); },
     // Stands in for the guestbook API, which the local preview does not have.
     notes(count, note = null) { pennants = Math.min(MAX_PENNANTS, count); latestNote = note; },
+    // Strata flags on the summit as if planted: strata(['red', 'blue', 'white']).
+    strata(colours = []) { plantFlags(colours.map(colour => ({ colour }))); return this.settle(); },
     pointer(x, y) { pointerTarget = [x, y]; pointerSeen = performance.now(); pointerPower = 1; },
     station(i) { place(i); ahead = 0; clearing = 1; focus = null; form = i === phantomIndex ? 1 : 0; debugPose = isCamp(i) ? stations[i] : null; debugPalette = null; state.arrived = clock - 2; return this.settle(); },
     // The chapters off the trail, at once: chapter('heart'), chapter('moonward').
