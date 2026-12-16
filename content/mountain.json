@@ -8,7 +8,7 @@
     "hint": "Scroll or click to climb"
   },
   "camps": [
-    { "id": "about", "kicker": "Trailhead", "title": "About", "description": "Who is climbing, and why the mountain.", "model": "trailhead" },
+    { "id": "trailhead", "kicker": "Trailhead", "title": "The route", "description": "Every camp between here and the summit, and the two places off the trail. Choose one, or scroll to climb.", "model": "trailhead", "board": true },
     { "id": "photography", "kicker": "Camp II", "title": "Photography", "description": "Fleeting light, familiar strangers, and the small scenes worth keeping.", "href": "/photos/", "model": "photography" },
     { "id": "phantom", "kicker": "Camp III", "title": "The Phantom", "description": "Experiments in light, depth and place: a thousand little points that grew into a million.", "href": "/phantom/", "model": "phantom" },
     { "id": "tools", "kicker": "Camp IV", "title": "Tools", "description": "The lab’s instruments, for your own photographs. They work in your browser; nothing is uploaded.", "href": "https://tools.g3rry.com/", "model": "survey",

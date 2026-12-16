@@ -40,6 +40,8 @@ for (const camp of mountain.camps) {
   // links: a few ways straight into what the camp leads to, listed on its card ({ title, text, href }).
   if (camp.links !== undefined && !(Array.isArray(camp.links) && camp.links.length <= 6 && camp.links.every(link => link.title && link.text
     && /^\/(?!\/)|^https:\/\/[a-z0-9.-]+\.g3rry\.com\//.test(link.href)))) throw new Error('Invalid camp links: ' + camp.id);
+  // board: the camp's card is the route, every stop on it a way straight there (the page builds it, with heights).
+  if (camp.board !== undefined && (camp.board !== true || camp.href !== undefined)) throw new Error('A route board is "board": true, on a camp without a link: ' + camp.id);
   campIds.add(camp.id);
 }
 // Two chapters off the trail: one inside the mountain (below), one past the summit (above). Each is a stop of its own
@@ -392,7 +394,7 @@ const campData = {
   phantom: async () => ' data-shape="' + await phantomPoints(site.phantom.shapes[0].source) + '"'
 };
 const camps = await Promise.all(mountain.camps.map(async (camp, index) => '<li id="' + camp.id + '" data-kicker="' + escape(camp.kicker || 'Camp ' + numerals[index]) + '"' 
-  + (camp.model ? ' data-model="' + camp.model + '"' + (campData[camp.model] ? await campData[camp.model]() : '') : '') + '>'
+  + (camp.model ? ' data-model="' + camp.model + '"' + (campData[camp.model] ? await campData[camp.model]() : '') : '') + (camp.board ? ' data-board' : '') + '>'
   + '<a href="' + escape(camp.href || '#' + camp.id) + '"' + (camp.href ? '' : ' data-pending') + '><span class="camp-number">' + numerals[index] + '</span><span class="camp-title">' + escape(camp.title) + '</span></a>'
   + '<p>' + escape(camp.description) + '</p>' + (campExtras[camp.model] ? campExtras[camp.model]() : '') + campLinks(camp) + '</li>'));
 const beyondMarks = { above: '↑', below: '↓' };
