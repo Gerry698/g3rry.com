@@ -37,6 +37,17 @@ h1, h2, p { margin: 0; }
 .mountain-top { display: flex; justify-content: space-between; align-items: center; padding: max(28px, calc(var(--top) + 12px)) var(--right) 28px var(--left); }
 .mountain-mark { font: 500 1.9rem/1 var(--serif); text-decoration: none; }
 .mountain-mark span { color: var(--lantern); }
+/* The one sentence about the site, under the name (main.js opens it). */
+.mountain-who { position: relative; }
+.mountain-about {
+  position: absolute; top: calc(100% + .9rem); left: 0; z-index: 5; width: max-content; max-width: min(23rem, calc(100vw - var(--left) - var(--right) - 2.6rem));
+  margin: 0; padding: .75rem 1rem .8rem; border-left: 1px solid var(--lantern); background: #050816c4; backdrop-filter: blur(8px);
+  font: italic 500 1.08rem/1.45 var(--serif); color: var(--paper);
+  opacity: 0; visibility: hidden; transform: translateY(-4px); transition: opacity .3s, transform .3s, visibility 0s .3s;
+}
+.mountain-about.is-open { opacity: 1; visibility: visible; transform: none; transition: opacity .3s, transform .3s, visibility 0s; }
+.mountain-mark[aria-expanded="true"] span { text-shadow: 0 0 10px var(--lantern); }
+@media (max-width: 520px) { .mountain-about { font-size: 1rem; } }
 .mountain-meter { font: .72rem/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--mist); display: none; }
 /* A fixed width, so the label does not shift as the count gains digits. */
 .mountain-meter b { font-weight: 400; color: var(--paper); font-variant-numeric: tabular-nums; display: inline-block; min-width: 5ch; text-align: right; }
