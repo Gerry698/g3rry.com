@@ -35,6 +35,8 @@ h1, h2, p { margin: 0; }
 
 .mountain-stage { display: none; }
 .mountain-top { display: flex; justify-content: space-between; align-items: center; padding: max(28px, calc(var(--top) + 12px)) var(--right) 28px var(--left); }
+/* The name and the readouts lie over the peak's snow on a narrow screen, so they carry a shade of night too. */
+.js:not(.mountain-static) .mountain-top { text-shadow: 0 0 3px #05081680, 0 1px 14px #050816a6; }
 .mountain-mark { font: 500 1.9rem/1 var(--serif); text-decoration: none; }
 .mountain-mark span { color: var(--lantern); }
 /* The one sentence about the site, under the name (main.js opens it). */
@@ -42,7 +44,7 @@ h1, h2, p { margin: 0; }
 .mountain-about {
   position: absolute; top: calc(100% + .9rem); left: 0; z-index: 5; width: max-content; max-width: min(23rem, calc(100vw - var(--left) - var(--right) - 2.6rem));
   margin: 0; padding: .75rem 1rem .8rem; border-left: 1px solid var(--lantern); background: #050816c4; backdrop-filter: blur(8px);
-  font: italic 500 1.08rem/1.45 var(--serif); color: var(--paper);
+  font: italic 500 1.08rem/1.45 var(--serif); color: var(--paper); text-shadow: none;
   opacity: 0; visibility: hidden; transform: translateY(-4px); transition: opacity .3s, transform .3s, visibility 0s .3s;
 }
 .mountain-about.is-open { opacity: 1; visibility: visible; transform: none; transition: opacity .3s, transform .3s, visibility 0s; }
@@ -130,7 +132,7 @@ h1, h2, p { margin: 0; }
 .star-reach { fill: transparent; }
 .star-core { fill: #fff6e2; }
 .star-halo { animation: chart-twinkle var(--twinkle, 3s) ease-in-out var(--delay, 0s) infinite alternate; transform-box: fill-box; transform-origin: center; }
-.chart-star.is-named .star-core, .chart-star:focus-visible .star-core { fill: var(--lantern); }
+.chart-star.is-named .star-core, .chart-star:focus-visible .star-core { fill: var(--lantern); fill-opacity: 1; }
 .chart-star.is-named .star-halo, .chart-star:focus-visible .star-halo { animation: none; transform: scale(1.5); }
 .has-named .chart-star:not(.is-named) { opacity: .55; }
 .chart-label { opacity: 0; transition: opacity .2s; }
@@ -168,7 +170,8 @@ h1, h2, p { margin: 0; }
 .js:not(.mountain-live):has(.mountain-route li:target) .mountain-intro { visibility: hidden; }
 .mountain-begin:hover { background: #f7f3ec1f; border-color: var(--mist); }
 .mountain-begin span { color: var(--lantern); }
-.js:not(.mountain-static) .mountain-card { display: block; opacity: 0; transform: translateY(18px); visibility: hidden; text-shadow: 0 2px 24px #0508168c; }
+/* The card's words cross sunlit snow at some camps: a close shade under each letter as well as the wide one. */
+.js:not(.mountain-static) .mountain-card { display: block; opacity: 0; transform: translateY(18px); visibility: hidden; text-shadow: 0 0 3px #05081699, 0 2px 24px #0508168c; }
 .js:not(.mountain-static) .mountain-card.is-visible { opacity: 1; transform: none; visibility: visible; }
 .mountain-card h2 { font: 500 clamp(3.2rem, 6.2vw, 6rem)/.95 var(--serif); letter-spacing: -.01em; margin-top: .9rem; }
 .mountain-card-text { margin-top: 1.2rem; color: var(--mist); max-width: 26em; }
@@ -226,6 +229,7 @@ h1, h2, p { margin: 0; }
 .js:not(.mountain-static) .mountain-sound {
   display: flex; position: fixed; right: var(--right); bottom: calc(var(--bottom) + 22px); z-index: 4; align-items: center; gap: .9rem;
   font: .66rem/1 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--mist); transition: opacity .9s ease .2s, visibility 0s;
+  text-shadow: 0 0 3px #05081680, 0 1px 14px #050816a6;
 }
 .js:not(.mountain-static):not(.mountain-live) .mountain-sound { opacity: 0; visibility: hidden; }
 .mountain-sound button { display: inline-flex; align-items: center; gap: .6rem; padding: .55rem .25rem; border: 0; background: none; letter-spacing: inherit; text-transform: inherit; transition: color .25s, opacity .25s; }
@@ -242,10 +246,11 @@ h1, h2, p { margin: 0; }
 .sound-themes button { gap: .5rem; padding: .55rem .45rem; opacity: .55; }
 .sound-themes button:hover { opacity: 1; }
 .sound-themes b { font-weight: 400; }
-.sound-themes span { display: none; }
+/* Only the chosen theme shows its name; the other keeps it for a screen reader, which would otherwise read "II". */
+.sound-themes span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .sound-themes [aria-checked="true"] { opacity: 1; color: var(--paper); }
 .sound-themes [aria-checked="true"] b { color: var(--lantern); }
-.sound-themes [aria-checked="true"] span { display: inline; }
+.sound-themes [aria-checked="true"] span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 /* The volume: a hairline with a lantern on it, like the sky menu's strength. */
 .sound-volume { display: flex; align-items: center; padding-left: .9rem; border-left: 1px solid var(--faint); }
 .sound-volume[hidden] { display: none; }
@@ -463,8 +468,12 @@ h1, h2, p { margin: 0; }
   .mountain-card-extra .camp-digest { margin-top: 1rem; }
   /* On a phone the sound switch sits under the name and the answering line under the top bar; the card has the bottom. */
   .js:not(.mountain-static) .mountain-sound { right: auto; bottom: auto; left: max(22px, calc(env(safe-area-inset-left) + 16px)); top: calc(var(--top) + 62px); gap: .5rem; }
-  .sound-label, .sound-themes [aria-checked="true"] span { display: none; }
+  /* There the words go once the sound is on, when the moving bars say it and the themes need the room; while it is
+     off they stay, or the switch is four dots. Out of sight they are still read out. */
+  .mountain-sound-on .sound-label, .sound-themes [aria-checked="true"] span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .sound-themes, .sound-volume { padding-left: .5rem; }
+  /* The sentence about the site opens below the switch, not across it. */
+  .mountain-about { top: calc(100% + 2.9rem); }
   .sound-volume input { width: 56px; }
   .js:not(.mountain-static) .mountain-nudge { bottom: auto; top: calc(var(--top) + 108px); white-space: normal; text-align: center; width: max-content; max-width: 78vw; line-height: 1.5; border-radius: 18px; }
   .js:not(.mountain-static) .camp-title { display: none; }

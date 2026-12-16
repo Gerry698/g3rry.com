@@ -138,7 +138,10 @@ function sceneInWorker(request) {
 }
 
 async function start() {
-  const tier = QUALITY[params.get('quality')] ? params.get('quality') : matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 700 ? 'low' : 'high';
+  // The copy (content/mountain.json) is written for a mouse; under a finger a scroll is a swipe and a click a tap.
+  const touch = matchMedia('(pointer: coarse)').matches;
+  const worded = text => touch ? text.replace(/\bScroll\b/g, 'Swipe').replace(/\bscroll\b/g, 'swipe').replace(/\bclick\b/g, 'tap') : text;
+  const tier = QUALITY[params.get('quality')] ? params.get('quality') : touch || Math.min(screen.width, screen.height) < 700 ? 'low' : 'high';
   const quality = QUALITY[tier];
   const request = {
     tier, camps: items.map(item => ({ model: item.dataset.model || null, prints: item.dataset.prints ? item.dataset.prints.split(',') : null })),
@@ -164,14 +167,14 @@ async function start() {
   }
   // Lightning, when the valley has a storm: the renderer draws it, the ears hear it after it.
   const storm = createStorm(terrain);
-  // Other climbers resting at the camps (company.js): where their lanterns stand, a loose ring round the tent on the
-  // flat of each ledge, open to the view (all round the flag at the summit), and how many show at each, easing
-  // towards the count heard.
+  // Other climbers resting at the camps (company.js): where their lights stand, along the lip of each ledge on the
+  // side of the view, in front of the camp's own scene and clear of it, the first in the middle and the rest out to
+  // either side (all round the flag at the summit), and how many show at each, easing towards the count heard.
   const company = { spots: new Float32Array(camps.length * COMPANY * 3), amounts: new Float32Array(camps.length), heard: new Array(camps.length).fill(0) };
   camps.forEach((camp, i) => {
     for (let k = 0; k < COMPANY; k++) {
-      const angle = camp.summit ? camp.angle + (k + .5) / COMPANY * TAU : camp.angle + (k - (COMPANY - 1) / 2) * .5;
-      const reach = camp.summit ? .3 : .36 + (k % 2) * .1, x = camp.x + Math.cos(angle) * reach, z = camp.z + Math.sin(angle) * reach;
+      const angle = camp.summit ? camp.angle + (k + .5) / COMPANY * TAU : camp.angle + (k % 2 ? -1 : 1) * (.2 + (k >> 1) * .36);
+      const reach = camp.summit ? .3 : .46 - (k >> 1) * .015, x = camp.x + Math.cos(angle) * reach, z = camp.z + Math.sin(angle) * reach;
       company.spots.set([x, terrain.height(x, z) + .1, z], (i * COMPANY + k) * 3);
     }
   });
@@ -398,7 +401,7 @@ async function start() {
   const globeCanvas = document.querySelector('#freecam-globe');
   const globe = createGlobe(globeCanvas, camps);
   const readouts = Object.fromEntries(['bearing', 'elevation', 'range'].map(name => [name, document.querySelector('#freecam-' + name)]));
-  document.querySelector('#freecam-hint').textContent = matchMedia('(pointer: coarse)').matches ? 'Drag to orbit · pinch to zoom' : 'Drag to orbit · scroll to zoom';
+  document.querySelector('#freecam-hint').textContent = touch ? 'Drag to orbit · pinch to zoom' : 'Drag to orbit · scroll to zoom';
   function enterFree() {
     // Not from inside the mountain or on the way through its rock: the lens has to be out under the sky first.
     if (free || state.inside || state.sky > 0 || state.travel?.through) return;
@@ -565,15 +568,17 @@ async function start() {
     line.hidden = !others;
     if (others) line.lastChild.textContent = others === 1 ? 'One other climber is resting here' : others + ' other climbers are resting here';
   }
+  let carded = null;
   function showCard(index) {
     if (!ui.card) return;
     ui.intro && ui.intro.classList.toggle('is-hidden', index !== IDLE && state.started);
     const entry = index === null ? null : stop(index);
+    carded = entry;
     if (!entry) { ui.card.classList.remove('is-visible'); return; }
     // Out at the moon the height is the moon's distance.
     ui['card-kicker'].textContent = entry.kicker + ' · ' + (index === ABOVE ? MOON_KM.toLocaleString('en-US') + ' km' : meters(isCamp(index) ? camps[index].y : HEART.at[1]).toLocaleString('en-US') + ' m');
     ui['card-title'].textContent = entry.title;
-    ui['card-text'].textContent = entry.text;
+    ui['card-text'].textContent = worded(entry.text);
     // Camps can carry more than a line of text: the Photography prints, the latest note in the summit register.
     const extra = entry.item.querySelector('.camp-extra');
     ui['card-extra'].replaceChildren(...(extra ? [extra.cloneNode(true)] : []));
@@ -592,7 +597,8 @@ async function start() {
     ui['card-pending'].textContent = entry.pending || 'Trail under construction';
     if (entry.href) ui['card-link'].href = entry.href;
     ui.card.hidden = false;
-    requestAnimationFrame(() => ui.card.classList.add('is-visible'));
+    // (Unless the lens has left again before the frame comes: a card shown then would ride along over the journey.)
+    requestAnimationFrame(() => { if (carded === entry) ui.card.classList.add('is-visible'); });
   }
 
   function routeBoard(from) {
@@ -690,6 +696,7 @@ async function start() {
     else if (event.key === 'Enter' && !onLink && !state.travel && stop(state.index)?.href) enter(state.index, stop(state.index).href);
   });
   ui.begin?.addEventListener('click', () => go(0));
+  if (ui.begin?.firstChild?.nodeType === 3) ui.begin.firstChild.textContent = worded(ui.begin.firstChild.textContent);
   // A typed or pasted #camp link climbs (or descends) to that camp.
   addEventListener('hashchange', () => { const index = indexOfHash(); if (index !== null) go(index); });
   for (const [i, entry] of stops) entry.link.addEventListener('click', event => {

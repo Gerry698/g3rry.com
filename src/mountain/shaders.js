@@ -69,6 +69,22 @@ vec3 light(vec3 albedo, vec3 n, float ao, float wrap, float shadow) {
   vec3 ambient = mix(uAmbGround, uAmbSky, n.y * .5 + .5) * ao;
   return albedo * (uKeyColor * diffuse * shadow + ambient);
 }
+// The lamps on the mountain (each camp's own, the fire, the hut's window, the lamp by the mailboxes) light what
+// stands round them: the tent, the camp's scene and the ground of the ledge. xyz is where one hangs and w how
+// brightly it burns (0: not lit); its light is gone a unit and a half away.
+uniform vec4 uLamps[16];
+uniform vec3 uLampTints[16];
+vec3 lamplight(vec3 n, vec3 world) {
+  vec3 sum = vec3(0.);
+  for (int i = 0; i < 16; i++) {
+    vec3 d = uLamps[i].xyz - world;
+    float r2 = dot(d, d);
+    if (uLamps[i].w <= 0. || r2 > 2.25) continue;
+    float fade = 1. - r2 / 2.25;
+    sum += uLampTints[i] * (uLamps[i].w * fade * fade / (1. + r2 * 12.) * (.3 + .7 * max(dot(n, d) * inversesqrt(r2 + 1e-5), 0.)));
+  }
+  return sum;
+}
 ${weatherLight}`;
 
 export const terrainVertex = header + `
@@ -105,6 +121,7 @@ void main() {
   }
   vec3 v = normalize(uCamPos - vWorld);
   color += uKeyColor * pow(max(dot(n, normalize(uKeyDir + v)), 0.), 36.) * .14 * snow * shadow * (1. - hold);
+  color += albedo * lamplight(n, vWorld);
   outColor = vec4(atmosphere(color, vWorld), 1.);
 }`;
 
@@ -147,7 +164,8 @@ in float vAo;
 out vec4 outColor;
 void main() {
   vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
-  vec3 color = light(weathered(vAlbedo, n, vWorld), n, vAo, .35, shadowAt(vWorld, n), vWorld);
+  vec3 albedo = weathered(vAlbedo, n, vWorld);
+  vec3 color = light(albedo, n, vAo, .35, shadowAt(vWorld, n), vWorld) + albedo * lamplight(n, vWorld);
   outColor = vec4(atmosphere(color, vWorld), 1.);
 }`;
 
@@ -403,7 +421,8 @@ out vec4 outColor;
 uniform float uTime;
 void main() {
   vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
-  vec3 color = light(weathered(vAlbedo, n, vWorld), n, 1., .4, shadowAt(vWorld, n), vWorld);
+  vec3 albedo = weathered(vAlbedo, n, vWorld);
+  vec3 color = light(albedo, n, 1., .4, shadowAt(vWorld, n), vWorld) + albedo * lamplight(n, vWorld);
   // Emissive faces (fire, lamps, the lit register) glow on their own; flames flicker.
   float flicker = 1. + (sin(uTime * 11. + vWorld.x * 37.) * .18 + sin(uTime * 17.3 + vWorld.z * 23.) * .12) * smoothstep(.9, 1., vGlow);
   color = mix(color, vAlbedo * 7. * flicker, vGlow);
