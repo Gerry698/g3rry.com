@@ -7,14 +7,17 @@ export const COMPANY = 6;
 const GIVE_UP = 5;  // failures in a row, without ever joining, before the page stops trying
 
 export function joinTrail(onHere) {
-  let socket = null, at = null, failures = 0, retry = 0, ping = 0, joined = false, started = false;
+  let socket = null, at = null, failures = 0, retry = 0, joined = false, started = false;
   const url = new URL('/api/climbers', location.href);
   url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
 
   function open() {
     if (socket || document.hidden || !started || (!joined && failures >= GIVE_UP)) return;
     try { socket = new WebSocket(url); } catch { return; }
+    // Each connection keeps its own keep-alive: a page hidden and shown again at once opens the next before the last
+    // has closed, and the closing one must not stop its successor's.
     const own = socket;
+    let ping = 0;
     own.addEventListener('open', () => {
       joined = true; failures = 0;
       send();
@@ -26,7 +29,9 @@ export function joinTrail(onHere) {
     });
     own.addEventListener('close', () => {
       clearInterval(ping);
-      if (socket === own) socket = null;
+      // One the page has already replaced has nothing more to say: the counts are its successor's now.
+      if (socket && socket !== own) return;
+      socket = null;
       onHere({});
       if (document.hidden) return;
       failures++;
