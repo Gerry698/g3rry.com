@@ -99,6 +99,30 @@ h1, h2, p { margin: 0; }
 .js:not(.mountain-static) .mountain-stage { display: block; position: absolute; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; z-index: 0; overflow: hidden; background: #000; }
 .mountain-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 .mountain-live .mountain-canvas { cursor: pointer; }
+/* Moonward's chart of the notes (starmap.js): over the canvas, under the words; only the stars take the pointer. */
+.mountain-chart { display: none; }
+.js:not(.mountain-static) .mountain-chart {
+  display: block; position: absolute; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; z-index: 1; pointer-events: none;
+  opacity: 0; visibility: hidden; transition: opacity .35s, visibility 0s .35s;
+}
+.js:not(.mountain-static) .mountain-chart.is-shown { opacity: 1; visibility: visible; transition: opacity 1.6s ease .5s, visibility 0s; }
+.mountain-chart svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.chart-lines line { stroke: #efe2c4; stroke-opacity: .26; stroke-width: .8; transition: stroke-opacity .3s, stroke .3s; }
+.chart-lines line.is-lit { stroke: var(--lantern); stroke-opacity: .85; }
+.has-named .chart-lines line:not(.is-lit) { stroke-opacity: .08; }
+.chart-star { pointer-events: auto; cursor: pointer; outline: none; }
+.chart-star.is-away { visibility: hidden; }
+.star-reach { fill: transparent; }
+.star-core { fill: #fff6e2; }
+.star-halo { animation: chart-twinkle var(--twinkle, 3s) ease-in-out var(--delay, 0s) infinite alternate; transform-box: fill-box; transform-origin: center; }
+.chart-star.is-named .star-core, .chart-star:focus-visible .star-core { fill: var(--lantern); }
+.chart-star.is-named .star-halo, .chart-star:focus-visible .star-halo { animation: none; transform: scale(1.5); }
+.has-named .chart-star:not(.is-named) { opacity: .55; }
+.chart-label { opacity: 0; transition: opacity .2s; }
+.chart-label.is-shown { opacity: 1; }
+.chart-name { font: 500 1.12rem/1 var(--serif); fill: var(--paper); paint-order: stroke; stroke: #050816; stroke-width: 4px; stroke-opacity: .7; }
+.chart-count { font: .6rem/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; fill: var(--mist); paint-order: stroke; stroke: #050816; stroke-width: 3px; stroke-opacity: .7; }
+@keyframes chart-twinkle { from { opacity: .55; transform: scale(.85); } to { opacity: 1; transform: scale(1.1); } }
 .js:not(.mountain-static) .mountain-stage::after {
   content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
   background: linear-gradient(90deg, #050816a6 0%, #0508164d 32%, #05081600 58%), linear-gradient(0deg, #05081661 0%, #05081600 34%);
@@ -449,6 +473,7 @@ h1, h2, p { margin: 0; }
   .js:not(.mountain-static) .mountain-intro, .js:not(.mountain-static) .mountain-card { transition-duration: .2s; transform: none; }
   .js:not(.mountain-static) .mountain-intro > *, .mountain-sound-on .sound-bars i, .js:not(.mountain-static) .is-called .camp-number::after { animation: none; }
   .mountain-sound-on .sound-bars i { height: var(--bar, 10px); }
+  .star-halo { animation: none; }
   .mountain-loader.is-done { transition-duration: .4s; transition-delay: 0s; }
   .js:not(.mountain-static) .mountain-almanac, .js:not(.mountain-static) .mountain-freecam { transform: none; transition-duration: .2s; transition-delay: 0s; }
   .mountain-almanac > *, .mountain-freecam > *, .almanac-kinds label, .mountain-almanac h2.is-new, .mountain-cue i, .cue-text, .cue-act,

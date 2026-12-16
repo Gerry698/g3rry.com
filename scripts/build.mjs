@@ -8,6 +8,7 @@ import { validatePhotos } from './photo-data.mjs';
 import { buildEras } from './eras/index.mjs';
 import { buildStrata } from './strata/index.mjs';
 import { ridgePaths } from './mountain-ridge.mjs';
+import { chartNotes } from './notes-sky.mjs';
 import { FOV } from '../src/mountain/camera.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -53,6 +54,8 @@ for (const side of beyondSides) {
   if (!/^[a-z][a-z0-9-]*$/.test(chapter.id) || campIds.has(chapter.id) || !chapter.title || !chapter.description) throw new Error('Invalid chapter off the trail: ' + side);
   if (chapter.href !== undefined && !/^\/(?!\/)|^https:\/\/[a-z0-9.-]+\.g3rry\.com\//.test(chapter.href)) throw new Error('Chapter links must be site paths or g3rry.com subdomains: ' + chapter.id);
   if (chapter.eras !== undefined && !(Number.isInteger(chapter.eras) && chapter.eras >= 0 && chapter.eras <= 8)) throw new Error('A chapter keeps 0 to 8 eras: ' + chapter.id);
+  // chart: "notes" puts the notes' fields in the chapter's sky as stars (Moonward; scripts/notes-sky.mjs).
+  if (chapter.chart !== undefined && !(side === 'above' && chapter.chart === 'notes')) throw new Error('Only the chapter above can carry the notes chart: ' + chapter.id);
   campIds.add(chapter.id);
 }
 const origin = new URL(site.url);
@@ -366,7 +369,7 @@ async function notesDigest() {
     const kb = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
     const lately = kb.articles.filter(article => article.last && article.en)
       .sort((a, b) => b.last.localeCompare(a.last) || b.first.localeCompare(a.first)).slice(0, 3);
-    const digest = { fields: kb.domains.length, explanations: kb.articles.length, lately: lately.map(article => ({ id: article.id, title: article.en })) };
+    const digest = { fields: kb.domains.length, explanations: kb.articles.length, lately: lately.map(article => ({ id: article.id, title: article.en })), chart: chartNotes(kb) };
     if (!digest.fields || !digest.explanations) throw new Error('an empty index on ' + notesHome);
     await mkdir(path.dirname(kept), { recursive: true });
     await writeFile(kept, JSON.stringify(digest));
@@ -401,7 +404,8 @@ const beyondMarks = { above: '↑', below: '↓' };
 const beyond = beyondSides.filter(side => mountain.beyond?.[side]).map(side => {
   const chapter = mountain.beyond[side];
   return '<li id="' + chapter.id + '" class="beyond-' + side + '" data-beyond="' + side + '" data-kicker="' + escape(chapter.kicker || '') + '"'
-    + (chapter.pending ? ' data-pending-text="' + escape(chapter.pending) + '"' : '') + (chapter.eras !== undefined ? ' data-eras="' + chapter.eras + '"' : '') + '>'
+    + (chapter.pending ? ' data-pending-text="' + escape(chapter.pending) + '"' : '') + (chapter.eras !== undefined ? ' data-eras="' + chapter.eras + '"' : '')
+    + (chapter.chart === 'notes' && notesHeld?.chart ? ' data-chart="' + escape(JSON.stringify(notesHeld.chart)) + '"' : '') + '>'
     + '<a href="' + escape(chapter.href || '#' + chapter.id) + '"' + (chapter.href ? '' : ' data-pending') + '><span class="camp-number">' + beyondMarks[side] + '</span><span class="camp-title">' + escape(chapter.title) + '</span></a>'
     + '<p>' + escape(chapter.description) + '</p></li>';
 });
