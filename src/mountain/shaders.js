@@ -87,14 +87,24 @@ export const terrainFragment = header + atmosphere + lighting + `
 in vec3 vWorld;
 in vec4 vColor;
 out vec4 outColor;
+const float HOLD = .55;  // of the snow's direct light, in the noon sun
 void main() {
   vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
   if (n.y < 0.) n = -n;
   float shadow = shadowAt(vWorld, n);
   float snow = smoothstep(.45, .7, dot(vColor.rgb, vec3(.3, .5, .2)));
-  vec3 color = light(weathered(vColor.rgb, n, vWorld), n, vColor.a, .2 + snow * .25, shadow, vWorld);
+  vec3 albedo = weathered(vColor.rgb, n, vWorld);
+  vec3 color = light(albedo, n, vColor.a, .2 + snow * .25, shadow, vWorld);
+  // Snow in a high sun is several times as bright as the meadows: through the tone curve's shoulder every sunlit face
+  // of it came out the same white, haloed by the bloom. Under a strong key its direct light is held back, the shade
+  // left as it is, so the facets keep their shading and the names over the snow can be read. Low suns are untouched.
+  float hold = snow * HOLD * smoothstep(1.6, 3.3, dot(uKeyColor, vec3(.2126, .7152, .0722)));
+  if (hold > 0.) {
+    vec3 shade = light(albedo, n, vColor.a, .2 + snow * .25, 0., vWorld);
+    color = shade + (color - shade) * (1. - hold);
+  }
   vec3 v = normalize(uCamPos - vWorld);
-  color += uKeyColor * pow(max(dot(n, normalize(uKeyDir + v)), 0.), 36.) * .14 * snow * shadow;
+  color += uKeyColor * pow(max(dot(n, normalize(uKeyDir + v)), 0.), 36.) * .14 * snow * shadow * (1. - hold);
   outColor = vec4(atmosphere(color, vWorld), 1.);
 }`;
 
