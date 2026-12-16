@@ -160,6 +160,31 @@ export function createRenderer(gl, scene, quality) {
 
   const fullscreen = () => { gl.bindVertexArray(empty); gl.drawArrays(gl.TRIANGLES, 0, 3); };
 
+  // How brightly each camp's light burns: more once it is reached, most while it is visited, when it also breathes.
+  const campPower = (i, m, time) => {
+    const reached = i <= m.progress + .01, current = Math.max(0, 1 - Math.abs(m.progress - i) * 2) * m.settled;
+    return { current, power: (reached ? 1.6 : .7) + current * 3.2 * (1 + Math.sin(time * 2.4) * .12 * current) };
+  };
+  const propPower = (i, time) => 1.4 * (1 + lights[i * 8 + 7] * (Math.sin(time * 9.3 + i * 2.1) * .2 + Math.sin(time * 14.7 + i) * .12));
+  // The same lights as lamps for the ground and the things round them (shaders.js, lamplight): the camps' first,
+  // then the props' own (the fire, the hut's window, the lamp by the mailboxes), as bright as their glow is wide.
+  // Under a daytime sky they count for about half: a lamp in sunlight is seen, but lights little.
+  const LAMPS = 16, lampData = new Float32Array(LAMPS * 4), lampTints = new Float32Array(LAMPS * 3);
+  function lamps(frame) {
+    const m = frame.markers, count = scene.camps.length, gain = .6 - .3 * smoothstep(.03, .15, frame.palette.ambSky[1]);
+    lampData.fill(0);
+    scene.camps.forEach((camp, i) => {
+      lampData.set([camp.x, camp.y + (camp.summit ? .75 : .2), camp.z, campPower(i, m, frame.time).power * gain], i * 4);
+      lampTints.set(LANTERN, i * 3);
+    });
+    for (let i = 0; i < lightCount && count + i < LAMPS; i++) {
+      const l = lights.subarray(i * 8, i * 8 + 8);
+      lampData.set([l[0], l[1], l[2], propPower(i, frame.time) * l[3] / .12 * gain], (count + i) * 4);
+      lampTints.set([l[4], l[5], l[6]], (count + i) * 3);
+    }
+    return { uLamps: lampData, uLampTints: lampTints };
+  }
+
   function render(frame) {
     const p = frame.palette, m = frame.markers;
     if (!shadowKey || dot(shadowKey, p.key) < .99999) renderShadow(p.key);
@@ -177,7 +202,7 @@ export function createRenderer(gl, scene, quality) {
       uLantern: LANTERN, uPennants: m.pennants, uStrata: m.strata?.count ?? 0, uStrataColors: m.strata?.colors ?? new Float32Array(36), uProgress: m.progress, uAhead: m.ahead, uFocus: m.focus, uSummit: [scene.camps.at(-1).x, scene.camps.at(-1).y, scene.camps.at(-1).z], uCloud: p.cloud, uCloudAmount: 1, uSnow: p.snow, uHeight: targets.height,
       uResolution: [targets.width, targets.height], uClip: [NEAR, FAR]
     };
-    Object.assign(common, weather.update(frame, renderValleyShadow));
+    Object.assign(common, weather.update(frame, renderValleyShadow), lamps(frame));
     const sceneTarget = targets.multisampled || targets.resolved;
     gl.bindFramebuffer(gl.FRAMEBUFFER, sceneTarget);
     gl.viewport(0, 0, targets.width, targets.height);
@@ -267,9 +292,7 @@ export function createRenderer(gl, scene, quality) {
       fullscreen6();
     }
     scene.camps.forEach((camp, i) => {
-      const reached = i <= m.progress + .01, current = Math.max(0, 1 - Math.abs(m.progress - i) * 2) * m.settled;
-      const pulse = 1 + Math.sin(frame.time * 2.4) * .12 * current;
-      const power = (reached ? 1.6 : .7) + current * 3.2 * pulse;
+      const { current, power } = campPower(i, m, frame.time);
       glowData.set([camp.x, camp.y + (camp.summit ? .75 : .2), camp.z, .1 + current * .08], i * 4);
       glowColors.set([LANTERN[0] * power, LANTERN[1] * power, LANTERN[2] * power, 0], i * 4);
     });
@@ -277,7 +300,7 @@ export function createRenderer(gl, scene, quality) {
     glowColors.set([5 * m.climberPower, 4.4 * m.climberPower, 3.6 * m.climberPower, 0], scene.camps.length * 4);
     for (let i = 0; i < lightCount; i++) {
       const at = (scene.camps.length + 1 + i) * 4, l = lights.subarray(i * 8, i * 8 + 8);
-      const power = 1.4 * (1 + l[7] * (Math.sin(frame.time * 9.3 + i * 2.1) * .2 + Math.sin(frame.time * 14.7 + i) * .12));
+      const power = propPower(i, frame.time);
       glowData.set([l[0], l[1], l[2], l[3]], at);
       glowColors.set([l[4] * power, l[5] * power, l[6] * power, 0], at);
     }
