@@ -374,6 +374,7 @@ h1, h2, p { margin: 0; }
 .almanac-kinds label:has(input:checked)::before { content: ""; position: absolute; left: -1.15rem; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: var(--lantern); box-shadow: 0 0 10px #ffcf7dcc; }
 .almanac-kinds input:focus-visible + svg { outline: 1px solid var(--lantern); outline-offset: 3px; border-radius: 2px; }
 .almanac-kinds .is-today span::after { content: "today"; margin-left: .9em; font-size: .82em; letter-spacing: .2em; color: var(--faint); }
+.almanac-kinds .is-today.is-here span::after { content: "where you are"; }
 .almanac-strength { display: flex; align-items: center; gap: .75rem; margin-top: 1.05rem; font: .58rem/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--faint); transition: opacity .3s; }
 .almanac-strength.is-off { opacity: .35; }
 .almanac-strength input { -webkit-appearance: none; appearance: none; width: 96px; height: 20px; margin: 0; background: none; cursor: pointer; }
@@ -394,6 +395,9 @@ h1, h2, p { margin: 0; }
 .almanac-free svg * { vector-effect: non-scaling-stroke; }
 .almanac-free .orbit-dot { fill: var(--lantern); stroke: none; }
 .almanac-live { display: inline-flex; align-items: center; gap: .65rem; padding: .6rem 0; border: 0; background: none; font: .64rem/1 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--paper); transition: color .25s; }
+.almanac-source { margin: 1.1rem 0 0; max-width: 34rem; font-size: .78rem; line-height: 1.5; color: var(--mist); }
+.almanac-source a { white-space: nowrap; color: inherit; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: .18em; }
+.almanac-source a:hover { color: var(--paper); }
 .almanac-live i { width: 7px; height: 7px; border: 1px solid currentColor; border-radius: 50%; }
 .almanac-live:not(:disabled):hover { color: var(--lantern); }
 .almanac-live:disabled { cursor: default; color: var(--mist); }

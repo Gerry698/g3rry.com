@@ -1,0 +1,39 @@
+name: Test the weather Worker
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ['weather/**', 'guestbook/src/lib/**', '.github/workflows/weather.yml']
+  push:
+    branches: [main]
+    paths: ['weather/**', 'guestbook/src/lib/**', '.github/workflows/weather.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weather-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: weather
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+
+      # The Worker's own logic (no dependencies): the sky from Open-Meteo's codes, the rounded place, what is sent.
+      - name: Test the Worker
+        run: npm test

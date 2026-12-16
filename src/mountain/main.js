@@ -22,6 +22,11 @@ const ui = Object.fromEntries(['intro', 'begin', 'card', 'card-kicker', 'card-ti
 const params = new URLSearchParams(location.search);
 const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
 const reduced = { get matches() { return reducedQuery.matches || params.get('motion') === 'reduce'; } };
+// The weather where the visitor is (the weather Worker, weather/), asked at once so it is usually in before the
+// mountain shows, and again every half hour the page stays open. Without it (or with ?weather=) the valley keeps the
+// day's own weather (weather.js).
+const askSky = () => fetch('/api/weather', { headers: { Accept: 'application/json' } }).then(response => response.ok ? response.json() : null).catch(() => null);
+const skyHere = params.has('weather') ? null : askSky();
 const gl = canvas && items.length ? canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' }) : null;
 const meters = y => Math.round(900 + y * 340);
 // The moon's mean distance, where the altitude meter ends up on the way there.
@@ -128,6 +133,10 @@ async function start() {
   const renderer = createRenderer(gl, scene, quality);
   // Below the cloud deck: the visitor's local hour and the day's weather (weather.js; ?weather= and ?hour= override).
   const weather = conditions(params, reduced);
+  if (skyHere) {
+    skyHere.then(data => weather.here(data));
+    setInterval(() => askSky().then(data => data && weather.here(data)), 30 * 60e3);
+  }
   // Lightning, when the valley has a storm: the renderer draws it, the ears hear it after it.
   const storm = createStorm(terrain);
   loading.reach(.95, .99);
@@ -984,6 +993,8 @@ async function start() {
     time(name) { debugPalette = name ? PALETTES[name] : null; },
     // Weather below the deck: weather('rain', .8) or weather() for the day's own; hour(22.5) or hour() for the clock.
     weather(kind, intensity) { weather.set(kind, intensity); return this.settle(); },
+    // As if the weather Worker had answered: here({ kind: 'snow', intensity: .6, rise: 7.5, set: 16.8, zone }).
+    here(data) { weather.here(data); return this.settle(); },
     // In a storm: lightning at the next frame (strike(.8) holds its flash at .8, for a still).
     strike(hold, at) { storm.soon(hold, at); },
     hour(value) { weather.setHour(value); return this.settle(); },

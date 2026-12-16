@@ -26,8 +26,8 @@ const CLIMATE = [
 const zone = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { return ''; } })();
 const southern = /^(Australia|Antarctica)\/|^Pacific\/(Auckland|Chatham|Fiji|Noumea)|^America\/(Argentina|Sao_Paulo|Santiago|Montevideo|Asuncion|La_Paz|Lima)|^Africa\/(Johannesburg|Maputo|Harare|Windhoek|Lusaka|Gaborone)|^Indian\/(Mauritius|Reunion)/.test(zone);
 
-// The day's weather: the one place to plug in a real source later. Deterministic per calendar day, so everyone
-// visiting on the same local date sees the same sky, and a reload never changes it.
+// The day's weather, when the weather where the visitor is cannot be had (conditions().here). Deterministic per
+// calendar day, so everyone visiting on the same local date sees the same sky, and a reload never changes it.
 export function weatherFor(date = new Date()) {
   const next = random(date.getFullYear() * 512 + date.getMonth() * 32 + date.getDate());
   next();
@@ -47,27 +47,36 @@ function daylight(date) {
   return { rise: 6.5 - summer * .7, set: 18.65 + summer * 1.8 };
 }
 
-// The valley's state for the page: the day's weather and the local hour, unless the query, the sky menu or the debug
-// API set them (?weather=clear|cloud|fog|rain|storm|snow, ?hour=0..24).
+// The valley's state for the page: the weather where the visitor is (here, from the weather Worker) or else the day's,
+// and the local hour, unless the query, the sky menu or the debug API set them (?weather=clear|cloud|fog|rain|storm|
+// snow, ?hour=0..24). The place's own sunrise and sunset replace the model's only when it keeps the browser's clock
+// (the same time zone), so the sun is up when the visitor's is.
 export function conditions(params, reduced) {
   const pick = value => KINDS.includes(value) ? value : null;
   const hourOf = value => value === null || value === '' || !Number.isFinite(+value) ? null : clamp(+value, 0, 24);
   let kind = pick(params.get('weather')), intensity = null, hour = hourOf(params.get('hour'));
   // version counts changes of weather by hand; drift says whether the latest eases in (the sky menu) or shows at once
   // (the debug API). The hour is read afresh every frame and needs neither.
-  let cache = null, version = 0, drift = false;
+  let cache = null, version = 0, drift = false, local = null;
   return {
     now(date = new Date()) {
       const second = Math.floor(date / 1000);
       if (cache?.second !== second) {
-        const today = weatherFor(date);
+        const today = local || weatherFor(date);
         cache = {
-          second, kind: kind || today.kind, intensity: intensity ?? (kind ? .8 : today.intensity), today: today.kind,
-          hour: hour ?? date.getHours() + date.getMinutes() / 60 + date.getSeconds() / 3600, light: daylight(date),
+          second, kind: kind || today.kind, intensity: intensity ?? (kind ? .8 : today.intensity), today: today.kind, local: Boolean(local),
+          hour: hour ?? date.getHours() + date.getMinutes() / 60 + date.getSeconds() / 3600, light: local?.light || daylight(date),
           manual: kind !== null || hour !== null
         };
       }
       return { ...cache, version, drift, calm: reduced.matches };
+    },
+    // The weather Worker's answer ({ kind, intensity, rise, set, zone }); it eases in like a change in the sky menu.
+    here(data) {
+      if (!KINDS.includes(data?.kind) || !Number.isFinite(data.intensity)) return;
+      const light = data.zone === zone && Number.isFinite(data.rise) && Number.isFinite(data.set) && data.set - data.rise > 1 ? { rise: data.rise, set: data.set } : null;
+      local = { kind: data.kind, intensity: clamp(data.intensity, .15, 1), light };
+      cache = null; version++; drift = true;
     },
     set(nextKind, nextIntensity, eased = false) { kind = pick(nextKind); intensity = Number.isFinite(nextIntensity) ? clamp(nextIntensity, 0, 1) : null; cache = null; version++; drift = eased; },
     setHour(value) { hour = hourOf(value ?? null); cache = null; },
