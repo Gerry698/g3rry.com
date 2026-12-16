@@ -7,6 +7,7 @@
     "description": "A little space for the things that catch my eye — on the street, in the quiet, and somewhere in between. Seven camps on one mountain.",
     "hint": "Scroll or click to climb"
   },
+  "about": "I’m Gerry. This mountain holds what I photograph, what I’m learning, and what I build.",
   "camps": [
     { "id": "trailhead", "kicker": "Trailhead", "title": "The route", "description": "Every camp between here and the summit, and the two places off the trail. Choose one, or scroll to climb.", "model": "trailhead", "board": true },
     { "id": "photography", "kicker": "Camp II", "title": "Photography", "description": "Fleeting light, familiar strangers, and the small scenes worth keeping.", "href": "/photos/", "model": "photography" },

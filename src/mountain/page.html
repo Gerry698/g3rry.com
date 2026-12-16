@@ -40,7 +40,10 @@
     </div>
   </div>
   <header class="mountain-top">
-    <a class="mountain-mark" href="/">{{NAME}}<span aria-hidden="true">.</span></a>
+    <div class="mountain-who">
+      <a class="mountain-mark" href="/">{{NAME}}<span aria-hidden="true">.</span></a>
+      <p class="mountain-about" id="mountain-about" hidden>{{ABOUT}}</p>
+    </div>
     <div class="mountain-instruments">
       <p class="mountain-meter" aria-hidden="true"><span>Alt</span> <b id="mountain-altitude">—</b> <span>m</span></p>
       <button class="mountain-sky" id="mountain-sky" type="button" aria-expanded="false" aria-controls="mountain-almanac" hidden>

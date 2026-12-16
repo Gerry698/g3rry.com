@@ -14,6 +14,27 @@ import { createStarmap } from './starmap.js';
 import { COMPANY, joinTrail } from './company.js';
 
 const root = document.documentElement;
+// The corner's one sentence about the site (content/mountain.json, "about"). On this page the name, which would only
+// link to the page itself, opens it; Escape, the name again or a press anywhere else closes it.
+const mark = document.querySelector('.mountain-mark'), about = document.querySelector('#mountain-about');
+if (mark && about) {
+  about.hidden = false;
+  mark.setAttribute('role', 'button');
+  mark.setAttribute('aria-controls', 'mountain-about');
+  mark.setAttribute('aria-expanded', 'false');
+  mark.title = 'About';
+  mark.setAttribute('aria-label', mark.textContent.replace(/\.\s*$/, '').trim() + ', about this site');
+  const tell = open => { about.classList.toggle('is-open', open); mark.setAttribute('aria-expanded', String(open)); };
+  const isOpen = () => about.classList.contains('is-open');
+  mark.addEventListener('click', event => {
+    if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    tell(!isOpen());
+  });
+  mark.addEventListener('keydown', event => { if (event.key === ' ') { event.preventDefault(); tell(!isOpen()); } });
+  addEventListener('keydown', event => { if (event.key === 'Escape' && isOpen()) { tell(false); mark.focus(); } });
+  addEventListener('pointerdown', event => { if (isOpen() && !event.target.closest?.('.mountain-who')) tell(false); });
+}
 const canvas = document.querySelector('#mountain-canvas');
 const items = [...document.querySelectorAll('#mountain-route > li')];
 // The chapters off the trail: one inside the mountain, one past the summit (beyond.js).

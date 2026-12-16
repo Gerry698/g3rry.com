@@ -33,6 +33,8 @@ const photos = JSON.parse(await readFile(path.join(root, 'content/photos.json'),
 const mountain = JSON.parse(await readFile(path.join(root, 'content/mountain.json'), 'utf8'));
 const numerals = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
 if (!Array.isArray(mountain.camps) || mountain.camps.length < 3 || mountain.camps.length > numerals.length) throw new Error('The mountain needs 3 to 9 camps.');
+// One sentence about the site, opened from the name in the corner.
+if (typeof mountain.about !== 'string' || !mountain.about.trim() || mountain.about.length > 200) throw new Error('The mountain needs an about sentence of at most 200 characters.');
 const campIds = new Set();
 for (const camp of mountain.camps) {
   if (!/^[a-z][a-z0-9-]*$/.test(camp.id) || campIds.has(camp.id) || !camp.title || !camp.description) throw new Error('Invalid mountain camp: ' + camp.id);
@@ -416,7 +418,7 @@ await output('index.html', replace(await readFile(path.join(root, 'src/mountain/
   PRELOADS: [...mountainFiles.filter(file => file.endsWith('.woff2')).map(file => '<link rel="preload" href="' + file + '" as="font" type="font/woff2" crossorigin>'),
     ...mountainFiles.filter(file => file.endsWith('.js') && file !== mountainScript && !file.endsWith('/worker.js')).map(file => '<link rel="modulepreload" href="' + file + '">')].join('\n  '),
   INTRO_KICKER: escape(mountain.intro.kicker), INTRO_TITLE: lines(mountain.intro.title), INTRO_DESCRIPTION: escape(mountain.intro.description),
-  INTRO_HINT: escape(mountain.intro.hint), CAMPS: camps.join('\n        '), BEYOND: beyond.join('\n        '), SOUNDS: escape(JSON.stringify(mountainSounds))
+  INTRO_HINT: escape(mountain.intro.hint), ABOUT: escape(mountain.about), CAMPS: camps.join('\n        '), BEYOND: beyond.join('\n        '), SOUNDS: escape(JSON.stringify(mountainSounds))
 }));
 // The mountain used to live at /mountain/: old links, camp links (#photography) included, land on the home page.
 const movedCode = Buffer.from("location.replace('/' + location.hash);\n");
