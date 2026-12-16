@@ -21,6 +21,7 @@ const clockHour = (date = new Date()) => date.getHours() + date.getMinutes() / 6
 
 const NAMES = { cloud: ['Broken cloud', 'Cloud', 'Overcast'], fog: ['Thin fog', 'Fog', 'Thick fog'], rain: ['Drizzle', 'Rain', 'Heavy rain'], storm: ['Distant thunder', 'Thunderstorm', 'Violent storm'], snow: ['Flurries', 'Snow', 'Heavy snow'] };
 const NOUNS = { clear: 'clear sky', cloud: 'cloud', fog: 'fog', rain: 'rain', storm: 'thunder', snow: 'snow' };
+const HERE = { clear: 'clear', cloud: 'cloudy', fog: 'fog', rain: 'rain', storm: 'thunder', snow: 'snow' };
 function phase(hour, { rise, set }) {
   const noon = (rise + set) / 2;
   if (hour >= rise - .4 && hour < rise + .8) return 'at dawn';
@@ -67,7 +68,7 @@ export function createSkyMenu({ weather, reduced, onToggle, onFree, onDone }) {
   const root = document.documentElement;
   const button = $('mountain-sky'), read = $('mountain-sky-read'), sun = $('mountain-sky-sun'), horizonMark = $('mountain-sky-horizon');
   const almanac = $('mountain-almanac'), title = $('almanac-title'), dial = $('almanac-dial'), kinds = $('almanac-kinds');
-  const strength = $('almanac-strength'), strengthBox = strength.closest('label'), live = $('almanac-live'), liveText = $('almanac-live-text');
+  const strength = $('almanac-strength'), strengthBox = strength.closest('label'), live = $('almanac-live'), liveText = $('almanac-live-text'), source = $('almanac-source');
   const cue = $('mountain-cue');
   const view = panel(almanac);
   let built = null, words = '', readout = '', tween = 0, lastTick = 0;
@@ -156,12 +157,14 @@ export function createSkyMenu({ weather, reduced, onToggle, onFree, onDone }) {
     for (const input of kinds.querySelectorAll('input')) {
       input.checked = input.value === sky.kind;
       input.closest('label').classList.toggle('is-today', input.value === sky.today);
+      input.closest('label').classList.toggle('is-here', sky.local);
     }
     if (document.activeElement !== strength) strength.value = sky.intensity;
     strength.disabled = sky.kind === 'clear';
     strengthBox.classList.toggle('is-off', strength.disabled);
     live.disabled = !sky.manual;
-    liveText.textContent = sky.manual ? 'Follow my clock' : 'Your clock · live';
+    liveText.textContent = sky.manual ? (sky.local ? 'Follow my clock and sky' : 'Follow my clock') : sky.local ? 'Your clock and sky · live' : 'Your clock · live';
+    source.hidden = !sky.local;
   }
 
   // Jumps of more than a few minutes glide round the dial, the shorter way.
@@ -237,7 +240,8 @@ export function createSkyMenu({ weather, reduced, onToggle, onFree, onDone }) {
     clearTimeout(cueTimer);
     cueTimer = setTimeout(() => {
       remember(remembered() + 1);
-      cue.querySelector('.cue-text').textContent = 'The mountain keeps your own hour, and below the clouds, today’s ' + NOUNS[weather.now().today] + '.';
+      const sky = weather.now();
+      cue.querySelector('.cue-text').textContent = 'The mountain keeps your own hour, and below the clouds, ' + (sky.local ? 'the weather where you are: ' + HERE[sky.today] : 'today’s ' + NOUNS[sky.today]) + '.';
       cue.hidden = false;
       root.classList.add('mountain-cueing');
       cueTimer = setTimeout(() => dismissCue(), 9000);

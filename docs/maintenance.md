@@ -15,6 +15,7 @@
 | 解谜（/strata/） | 私有目录 `D:\Claude\g3rry.com-hunt\`、`scripts/strata/`、`src/strata/`、`hunt/`（见下文"解谜"） |
 | 留言板页面、文案 | `src/guestbook.html`、`src/guestbook.js`、`content/site.json` 的 `guestbook` |
 | 留言板后端与后台 | `guestbook/`，见[留言板手册](guestbook.md) |
+| 山谷的真实天气（`/api/weather`） | `weather/`（见下文"时间与天气"） |
 | 页面转场（进出页的黑场） | `src/veil.js`、`src/veil.css`（见下文"转场与刘海屏"） |
 | 构建与检查 | `scripts/build.mjs`、`scripts/check.mjs` |
 
@@ -53,7 +54,7 @@
   - **山自己的云**（山脚的云团和高处的几缕，`terrain.js` 的 `scatterClouds`）也随天气多少：`amounts()` 里的 `sea`，晴天只留约一成的几缕，阴雨雪天全在。种子小的那些留得最久（`weather-shaders.js` 的 `deckPuff`）。
   - **全阴天从云下看**（`uGloom`）：天空整片是谷底的灰（`overhead()`，月亮也被遮住），云海以上的云看不见，云海的底面是暗灰；从云海上方往下看，云顶仍是当时的日光或月光。地平线以下露出的天空取谷底的雾色，所以从高处看远处地面的边缘不会有一道硬线。
   - **雷暴**（`storm`，夏季才有）：比大雨更暗、全阴。`createStorm()` 每隔几秒在谷底随机一处落雷：一道从云底到地面的闪电（`boltSegments` 生成折线和一两条分叉，`boltVertex` 画成朝向镜头的发光条），闪光照亮周围的云、地面、雨丝和谷底的天空（`uFlash`，离落点越近越亮），一次一到两闪，间隔不少于 0.4 秒；"减少动态效果"时没有闪电，只有一次缓慢的亮起。雷声是录音，按距离延迟（`main.js`），近处是炸雷，远处是低闷的滚雷（见声音）。调试：`strike()` 立刻落雷，`strike(.8)` 把闪光定在 0.8 方便截图，`strike(.8, [x, z])` 指定落点。
-  - 天气按本地日期确定（刷新不变，按月份取概率），由 `weatherFor(date)` 返回 `{ kind, intensity }`，以后接真实天气只换这一个函数。原有的雪粒子在云海以下由天气接手；"减少动态效果"时雨变成慢速短点。
+  - **天气是访客所在地此刻的天气**：页面一开始就请求 `/api/weather`（`weather/` 里的 Worker），之后每半小时再问一次。Worker 用 Cloudflare 边缘从访问地址读出的城市坐标（`request.cf`，精确到 0.1°，约 10 km）向 Open-Meteo 要当前天气和当天日出日落，把 WMO 天气代码换成六种天空和强度（`readWeather`），不存、不记日志；同一个格子的结果在边缘缓存 10 分钟。拿到后约一秒过渡进来（`conditions().here`）；当地时区和浏览器时区相同时，日出日落也换成当地真实的（否则仍用模型的）。拿不到（本地开发、请求失败、坐标未知，或带了 `?weather=`）时用当天的天气：按本地日期确定（刷新不变，按月份取概率），由 `weatherFor(date)` 返回 `{ kind, intensity }`。天空菜单里此时出现一行来源说明（Open-Meteo 要求注明，数据是 CC BY 4.0），首次访问的提示也改说"你那里的天气"。Worker 测试：`cd weather; npm test`；部署：`cd weather; npx --yes wrangler@4 deploy`（路由 `g3rry.com/api/weather`，无绑定、无密钥）。原有的雪粒子在云海以下由天气接手；"减少动态效果"时雨变成慢速短点。
   - 营地不再有各自的时辰：`mountain.json` 里的 `time` 字段和 `palettes.js` 里开场、Moonward 专用的配色都已删除。改某个时刻的颜色就改对应的关键帧。
 - 天空菜单（`sky-menu.js`）：右上角高度表旁的读数（山上的时间、云海以下的天气和一个小日晷）打开它。时间改的是整座山的光照和日月位置，天气只影响云海以下。
   - **打开时**：
@@ -65,7 +66,7 @@
     - 时间是一个星盘式的表盘：正午在顶部，实线是今天日出到日落的弧，虚点是夜里那段；地平线上立着一座小山。拖动太阳（夜里是月亮）或用方向键都能调；手调了别的时间时，边上有一个灯色短刻度标出访客的真实时间。
     - 天气是五种天空的列表，并标出今天本来的那种；`Light`–`Heavy` 滑杆调强度。
     - 标题用一句话描述此刻的谷底，例如 "Heavy rain / in the small hours."。
-    - "Follow my clock" 让太阳滑回真实时间，并恢复当天的天气。
+    - "Follow my clock"（有真实天气时是 "Follow my clock and sky"）让太阳滑回真实时间，并恢复当地或当天的天气。
     - 手调的天气约一秒内过渡（`conditions().set(kind, intensity, true)`），`?debug` 里的调用仍然立即生效。
   - **关闭**：Done 或 Escape 回到打开前那一站（从山之心里打开的话，会先出洞到河谷，Done 再进洞）；滚轮或滑动会直接离开山谷去爬山。穿山的那几秒里读数按钮不响应。
   - **和声音的关系**：环境声读的是同一份谷底天气，所以在菜单里选了雨，镜头在云海以下就能听到雨声。
@@ -101,7 +102,7 @@
   - **环境声**跟着镜头走，都是真实录音（`bed`：两个声部从录音的随机位置交替播放、交叉淡化，所以听不出循环）：风（亚利桑那 Kitt Peak 山顶的灌木丛，越高、移动越快越大、越亮，山之心里和太空中没有）；谷底下雨（或雷暴）时能听到雨，小雨一份，大雨在上面再叠一份更密的；雷暴时雷声按距离延迟（`main.js`），近处是一声炸雷，远处是低闷的滚雷，并按距离去掉高频。瀑布是唯一在这里合成的声音（低沉的轰鸣，`falls()`，按距离和左右方位）。地面的声音（瀑布、雨、雷）在 Camp III 以上听不到：爬山时按进度从 Camp II 渐弱到刚过 Camp III 为零，自由视角里按高度，去月球时也没有（`main.js` 的 `groundHeard` → `listener` 的 `ground`）。没有篝火声。
   - **没有音效**：点击、悬停、出发、到站、转场都不发声，移动时只是风变大。只有两件事有声音：雷（见上），和在山之心里点水面时的一滴水（水池自己落下的水滴只看得见、不出声）。
   - 调音量在 `audio.js` 顶部的 `LEVEL`（每个录音实测的均方根，统一换算到同一电平）和 `listener` 里各层的系数。检查时不用靠耳朵：`createAudio({ context, sounds })` 接受一个 `OfflineAudioContext`（这时音乐解码后播放而不是流式），`advance(秒)` 把环境声写到那一刻，渲染后算电平。目前（音量 0.75，A 计权）：钢琴约 −31 dB；风在低处约 −49、高处移动时约 −38；小雨约 −41、大雨约 −32；近雷峰值约 0.94、远雷约 −42；瀑布在 3 个单位处约 −32。去 Moonward 时两首交接处最多掉约 8 dB、一秒内回来，没有空档。页面被转场盖住或切到后台时声音淡出并暂停音乐。
-- 调试参数：`?debug` 暴露 `window.mountain`（`station(i)` 跳到第 i 站、`chapter('heart')` / `chapter('moonward')` 直接到支线、`look(eye, target)` 任意机位（`look()` 撤销）、`pose()`、`time('dusk')`、`weather('rain', .8)` / `weather()`、`strike()`（见雷暴）、`seek(t)` 把正在进行的转场跳到第 t（0–1）处截图、`hour(22.5)` / `hour()`、`menu()` / `menu(false)` 打开或关上天空菜单、`orbit(方位°, 仰角°, 距离)` 直接进入自由视角的某一点（`orbit()` 回到小径）、`bench()` 测每帧耗时、`hide('bloom')`（`hide('weather')` 关掉天气，`'curtains'`、`'lights'` 单独关雨幕和灯火，`'moon'` 关月亮）、`notes(n, note)` 模拟留言板数据、`pointer(x, y)` 模拟指针、`sound` 是音频对象）；`?clean` 隐藏文字层；`?timer` 用定时器驱动渲染（后台标签页不跑 requestAnimationFrame 时用）；`?quality=low|high`；`?motion=reduce`；`?weather=clear|cloud|fog|rain|storm|snow` 和 `?hour=0..24`（可带小数）固定谷底的天气和时间，截图（包括重截分享图）时带上，结果才可复现。
+- 调试参数：`?debug` 暴露 `window.mountain`（`station(i)` 跳到第 i 站、`chapter('heart')` / `chapter('moonward')` 直接到支线、`look(eye, target)` 任意机位（`look()` 撤销）、`pose()`、`time('dusk')`、`weather('rain', .8)` / `weather()`、`here({ kind, intensity, rise, set, zone })`（当作天气 Worker 的回答）、`strike()`（见雷暴）、`seek(t)` 把正在进行的转场跳到第 t（0–1）处截图、`hour(22.5)` / `hour()`、`menu()` / `menu(false)` 打开或关上天空菜单、`orbit(方位°, 仰角°, 距离)` 直接进入自由视角的某一点（`orbit()` 回到小径）、`bench()` 测每帧耗时、`hide('bloom')`（`hide('weather')` 关掉天气，`'curtains'`、`'lights'` 单独关雨幕和灯火，`'moon'` 关月亮）、`notes(n, note)` 模拟留言板数据、`pointer(x, y)` 模拟指针、`sound` 是音频对象）；`?clean` 隐藏文字层；`?timer` 用定时器驱动渲染（后台标签页不跑 requestAnimationFrame 时用）；`?quality=low|high`；`?motion=reduce`；`?weather=clear|cloud|fog|rain|storm|snow` 和 `?hour=0..24`（可带小数）固定谷底的天气和时间，截图（包括重截分享图）时带上，结果才可复现。
 ## 转场与刘海屏
 
 - **转场。** `src/veil.js` 以普通脚本放在每个页面的 `<head>` 里（第一次绘制前就运行，也负责给 `<html>` 加 `js` 类）。山上进入营地时调用 `g3veil.leave({ effect, href, origin })`：画面按效果收成全黑，再跳转，并在 `sessionStorage` 里记下效果；目标页从第一帧起就是黑的（`veil.css` 的 `html.veil-hold`），等页面准备好再用同一个效果打开。普通页面等字体和首图解码；`<html data-veil-wait>` 的页面（实验页、照片页）等引擎发出 `g3:ready`（首帧之后）。各种情况都有上限（1.8 s / 3.5 s），脚本出错时黑场 4 s 后也会自己撤掉。系统开了"减少动态效果"时一律改成短暂淡入淡出。

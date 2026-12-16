@@ -1,0 +1,13 @@
+// The valley's weather for the mountain on the home page: g3rry.com/api/weather (src/index.js says what it sends where).
+// No bindings, no secrets, no storage; logs off. Deploy: npx --yes wrangler@4 deploy (from this folder).
+{
+  "name": "weather",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-15",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "g3rry.com/api/weather", "zone_name": "g3rry.com" }
+  ],
+  "observability": { "enabled": false }
+}
