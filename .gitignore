@@ -31,3 +31,7 @@ node_modules/
 /hunt/node_modules/
 /hunt/build/
 /hunt/.wrangler/
+
+# Weather and climbers Workers: local state
+/weather/.wrangler/
+/climbers/.wrangler/

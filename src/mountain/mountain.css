@@ -41,6 +41,10 @@ h1, h2, p { margin: 0; }
 /* A fixed width, so the label does not shift as the count gains digits. */
 .mountain-meter b { font-weight: 400; color: var(--paper); font-variant-numeric: tabular-nums; display: inline-block; min-width: 5ch; text-align: right; }
 .mountain-kicker { font: .72rem/1.4 var(--mono); letter-spacing: .22em; text-transform: uppercase; color: var(--lantern); }
+/* Other climbers resting at this camp now (company.js). */
+.mountain-company { display: flex; align-items: center; gap: .6rem; margin: .45rem 0 0; font: .62rem/1.4 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--mist); }
+.mountain-company[hidden] { display: none; }
+.mountain-company i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--lantern); box-shadow: 0 0 8px var(--lantern); animation: live-pulse 2.4s ease-in-out infinite; }
 .mountain-intro h1 { font: 500 clamp(3.2rem, 6.6vw, 6.4rem)/.95 var(--serif); letter-spacing: -.015em; margin-top: 1.1rem; }
 .mountain-lede { margin-top: 1.6rem; max-width: 27em; color: var(--mist); font-size: 1.02rem; }
 .mountain-main { padding: 12vh var(--right) max(10vh, calc(var(--bottom) + 24px)) var(--left); max-width: 980px; }
@@ -478,6 +482,7 @@ h1, h2, p { margin: 0; }
   .js:not(.mountain-static) .mountain-intro > *, .mountain-sound-on .sound-bars i, .js:not(.mountain-static) .is-called .camp-number::after { animation: none; }
   .mountain-sound-on .sound-bars i { height: var(--bar, 10px); }
   .star-halo { animation: none; }
+  .mountain-company i { animation: none; }
   .mountain-loader.is-done { transition-duration: .4s; transition-delay: 0s; }
   .js:not(.mountain-static) .mountain-almanac, .js:not(.mountain-static) .mountain-freecam { transform: none; transition-duration: .2s; transition-delay: 0s; }
   .mountain-almanac > *, .mountain-freecam > *, .almanac-kinds label, .mountain-almanac h2.is-new, .mountain-cue i, .cue-text, .cue-act,
