@@ -11,13 +11,14 @@ import { createGlobe } from './globe.js';
 import { HEART } from './beyond.js';
 import { createAudio } from './audio.js';
 import { createStarmap } from './starmap.js';
+import { COMPANY, joinTrail } from './company.js';
 
 const root = document.documentElement;
 const canvas = document.querySelector('#mountain-canvas');
 const items = [...document.querySelectorAll('#mountain-route > li')];
 // The chapters off the trail: one inside the mountain, one past the summit (beyond.js).
 const beyondItems = Object.fromEntries([...document.querySelectorAll('#mountain-beyond > li')].map(item => [item.dataset.beyond, item]));
-const ui = Object.fromEntries(['intro', 'begin', 'card', 'card-kicker', 'card-title', 'card-text', 'card-extra', 'card-link', 'card-pending', 'altitude', 'loader', 'nudge', 'sound', 'sound-toggle', 'sound-themes', 'sound-volume', 'freecam']
+const ui = Object.fromEntries(['intro', 'begin', 'card', 'card-kicker', 'card-company', 'card-title', 'card-text', 'card-extra', 'card-link', 'card-pending', 'altitude', 'loader', 'nudge', 'sound', 'sound-toggle', 'sound-themes', 'sound-volume', 'freecam']
   .map(id => [id, document.querySelector('#mountain-' + id)]));
 const params = new URLSearchParams(location.search);
 const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
@@ -139,6 +140,23 @@ async function start() {
   }
   // Lightning, when the valley has a storm: the renderer draws it, the ears hear it after it.
   const storm = createStorm(terrain);
+  // Other climbers resting at the camps (company.js): where their lanterns stand, a loose ring round the tent on the
+  // flat of each ledge, open to the view (all round the flag at the summit), and how many show at each, easing
+  // towards the count heard.
+  const company = { spots: new Float32Array(camps.length * COMPANY * 3), amounts: new Float32Array(camps.length), heard: new Array(camps.length).fill(0) };
+  camps.forEach((camp, i) => {
+    for (let k = 0; k < COMPANY; k++) {
+      const angle = camp.summit ? camp.angle + (k + .5) / COMPANY * TAU : camp.angle + (k - (COMPANY - 1) / 2) * .5;
+      const reach = camp.summit ? .3 : .36 + (k % 2) * .1, x = camp.x + Math.cos(angle) * reach, z = camp.z + Math.sin(angle) * reach;
+      company.spots.set([x, terrain.height(x, z) + .1, z], (i * COMPANY + k) * 3);
+    }
+  });
+  let restingAt = null, companyHeld = false;
+  const climbers = joinTrail(here => {
+    if (companyHeld) return;
+    company.heard = camps.map((_, i) => Math.max(0, (here[i] | 0) - (i === restingAt ? 1 : 0)));
+    tellCompany();
+  });
   loading.reach(.95, .99);
   root.classList.add('mountain-live');
 
@@ -503,6 +521,15 @@ async function start() {
     enter(state.index, link.getAttribute('href'), event);
   });
 
+  // The card's line about other climbers resting at this camp now (company.js); none when there are none.
+  let climbersJoined = false;
+  function tellCompany() {
+    const line = ui['card-company'];
+    if (!line) return;
+    const others = restingAt === null ? 0 : company.heard[restingAt];
+    line.hidden = !others;
+    if (others) line.lastChild.textContent = others === 1 ? 'One other climber is resting here' : others + ' other climbers are resting here';
+  }
   function showCard(index) {
     if (!ui.card) return;
     ui.intro && ui.intro.classList.toggle('is-hidden', index !== IDLE && state.started);
@@ -865,7 +892,13 @@ async function start() {
       sound.play('thunder', { near: 1 - smoothstep(3, 38, far), pan: clamp(dot(normalize(sub(strike.at, eye)), cameraRight) * 1.3, -1, 1), delay: .15 + far * .085 });
     }
     const lightning = { strike: storm.strike, flash: inside ? 0 : storm.flash(clock, reduced.matches) };
-    renderer.render({ eye, view, viewProj, invViewProj: viewProjInverse, fov, time: clock, palette, fade, markers, beyond, weather: heaven, storm: lightning, hide: debugHide, canvasWidth: canvas.width, canvasHeight: canvas.height });
+    // Other climbers: the camp this visitor rests at (none while on the move, in the free view or off the trail), told
+    // once the mountain is in; their lanterns ease towards the counts heard.
+    if (!climbersJoined && loading.revealed && !params.has('clean')) { climbersJoined = true; climbers.start(); }
+    const resting = !state.travel && !free && isCamp(state.index) ? state.index : null;
+    if (resting !== restingAt) { restingAt = resting; climbers.at(resting); tellCompany(); }
+    for (let i = 0; i < camps.length; i++) company.amounts[i] = lerp(company.amounts[i], Math.min(COMPANY, company.heard[i]), Math.min(1, delta * .9));
+    renderer.render({ eye, view, viewProj, invViewProj: viewProjInverse, fov, time: clock, palette, fade, markers, beyond, weather: heaven, storm: lightning, company, hide: debugHide, canvasWidth: canvas.width, canvasHeight: canvas.height });
 
     // The canvas may reach under the browser's bars, so screen positions are measured on its own box.
     const box = [canvas.clientWidth, canvas.clientHeight];
@@ -993,6 +1026,9 @@ async function start() {
     time(name) { debugPalette = name ? PALETTES[name] : null; },
     // Weather below the deck: weather('rain', .8) or weather() for the day's own; hour(22.5) or hour() for the clock.
     weather(kind, intensity) { weather.set(kind, intensity); return this.settle(); },
+    // Other climbers as if the Worker had said so, held until company(): company({ 2: 3, 6: 1 }) (others only).
+    // company() hands the lanterns back to the Worker.
+    company(here) { companyHeld = Boolean(here); company.heard = camps.map((_, i) => Math.max(0, here?.[i] | 0)); tellCompany(); return this.settle(); },
     // As if the weather Worker had answered: here({ kind: 'snow', intensity: .6, rise: 7.5, set: 16.8, zone }).
     here(data) { weather.here(data); return this.settle(); },
     // In a storm: lightning at the next frame (strike(.8) holds its flash at .8, for a still).

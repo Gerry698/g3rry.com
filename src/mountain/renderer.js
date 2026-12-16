@@ -5,6 +5,7 @@ import { createWaterRenderer, warmUpWater } from './water-renderer.js';
 import { orthographic, lookAt, multiply, add, scale, dot, smoothstep, TAU } from './math.js';
 import { createWeather, weatherSources } from './weather.js';
 import { createBeyond, warmUpBeyond, heartBeat } from './beyond-renderer.js';
+import { COMPANY } from './company.js';
 
 // A low-poly pine: a short trunk under three stacked six-sided cones. aPart is 0 for bark, 1 for needles.
 function treeGeometry() {
@@ -74,8 +75,10 @@ export function createRenderer(gl, scene, quality) {
   const water = createWaterRenderer(gl, scene.water);
   // One glow per camp, one for the climber, then the props' own lights (fire, lamps).
   const lights = scene.props.lights, lightCount = lights.length / 8;
-  // ...and one more in the doorway of the Heart, when the mountain has one.
-  const glowCount = scene.camps.length + 1 + lightCount + (scene.cave ? 1 : 0);
+  // ...then the lanterns of other climbers resting at the camps (company.js), up to COMPANY a camp, and one more in the
+  // doorway of the Heart, when the mountain has one.
+  const companyStart = scene.camps.length + 1 + lightCount, companyCount = scene.camps.length * COMPANY;
+  const glowCount = companyStart + companyCount + (scene.cave ? 1 : 0);
   const glowData = new Float32Array(glowCount * 4), glowColors = new Float32Array(glowCount * 4);
   const glows = vertexArray(gl, [{ data: glowData, size: 4, divisor: 1, usage: gl.DYNAMIC_DRAW }, { data: glowColors, size: 4, divisor: 1, usage: gl.DYNAMIC_DRAW }]);
   const cloudCount = scene.clouds.length / 5;
@@ -277,6 +280,16 @@ export function createRenderer(gl, scene, quality) {
       const power = 1.4 * (1 + l[7] * (Math.sin(frame.time * 9.3 + i * 2.1) * .2 + Math.sin(frame.time * 14.7 + i) * .12));
       glowData.set([l[0], l[1], l[2], l[3]], at);
       glowColors.set([l[4] * power, l[5] * power, l[6] * power, 0], at);
+    }
+    // Other climbers: each lantern fades in as its climber arrives and out as they leave (frame.company.amounts runs
+    // smoothly from 0 to COMPANY per camp), and breathes a little, slower than a flame.
+    for (let i = 0; i < companyCount; i++) {
+      const at = (companyStart + i) * 4, k = i % COMPANY, company = frame.company;
+      const amount = company ? Math.min(1, Math.max(0, company.amounts[Math.floor(i / COMPANY)] - k)) : 0;
+      if (amount <= 0) { glowData.fill(0, at, at + 4); glowColors.fill(0, at, at + 4); continue; }
+      const power = 1.3 * amount * (1 + Math.sin(frame.time * (1.1 + k * .23) + i * 1.7) * .15);
+      glowData.set([company.spots[i * 3], company.spots[i * 3 + 1], company.spots[i * 3 + 2], .08], at);
+      glowColors.set([LANTERN[0] * power, LANTERN[1] * power, LANTERN[2] * power, 0], at);
     }
     if (scene.cave) {
       // The shard in the doorway keeps the heart's time, and burns brighter when the Heart is called or approached.

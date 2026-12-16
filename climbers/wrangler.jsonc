@@ -1,0 +1,22 @@
+// Other climbers on the mountain (the home page): g3rry.com/api/climbers, a WebSocket per open page, counted per camp
+// by one Durable Object (src/index.js says what is kept: only the camp each open connection last named, in memory).
+// Deploy: npx --yes wrangler@4 deploy (from this folder).
+{
+  "name": "climbers",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-15",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "g3rry.com/api/climbers", "zone_name": "g3rry.com" }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "TRAIL", "class_name": "Trail" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Trail"] }],
+  "ratelimits": [
+    { "name": "JOIN_LIMIT", "namespace_id": "4301", "simple": { "limit": 12, "period": 60 } }
+  ],
+  "vars": { "SITE_ORIGIN": "https://g3rry.com" },
+  "observability": { "enabled": false }
+}
