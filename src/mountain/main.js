@@ -138,7 +138,10 @@ function sceneInWorker(request) {
 }
 
 async function start() {
-  const tier = QUALITY[params.get('quality')] ? params.get('quality') : matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 700 ? 'low' : 'high';
+  // The copy (content/mountain.json) is written for a mouse; under a finger a scroll is a swipe and a click a tap.
+  const touch = matchMedia('(pointer: coarse)').matches;
+  const worded = text => touch ? text.replace(/\bScroll\b/g, 'Swipe').replace(/\bscroll\b/g, 'swipe').replace(/\bclick\b/g, 'tap') : text;
+  const tier = QUALITY[params.get('quality')] ? params.get('quality') : touch || Math.min(screen.width, screen.height) < 700 ? 'low' : 'high';
   const quality = QUALITY[tier];
   const request = {
     tier, camps: items.map(item => ({ model: item.dataset.model || null, prints: item.dataset.prints ? item.dataset.prints.split(',') : null })),
@@ -398,7 +401,7 @@ async function start() {
   const globeCanvas = document.querySelector('#freecam-globe');
   const globe = createGlobe(globeCanvas, camps);
   const readouts = Object.fromEntries(['bearing', 'elevation', 'range'].map(name => [name, document.querySelector('#freecam-' + name)]));
-  document.querySelector('#freecam-hint').textContent = matchMedia('(pointer: coarse)').matches ? 'Drag to orbit · pinch to zoom' : 'Drag to orbit · scroll to zoom';
+  document.querySelector('#freecam-hint').textContent = touch ? 'Drag to orbit · pinch to zoom' : 'Drag to orbit · scroll to zoom';
   function enterFree() {
     // Not from inside the mountain or on the way through its rock: the lens has to be out under the sky first.
     if (free || state.inside || state.sky > 0 || state.travel?.through) return;
@@ -573,7 +576,7 @@ async function start() {
     // Out at the moon the height is the moon's distance.
     ui['card-kicker'].textContent = entry.kicker + ' · ' + (index === ABOVE ? MOON_KM.toLocaleString('en-US') + ' km' : meters(isCamp(index) ? camps[index].y : HEART.at[1]).toLocaleString('en-US') + ' m');
     ui['card-title'].textContent = entry.title;
-    ui['card-text'].textContent = entry.text;
+    ui['card-text'].textContent = worded(entry.text);
     // Camps can carry more than a line of text: the Photography prints, the latest note in the summit register.
     const extra = entry.item.querySelector('.camp-extra');
     ui['card-extra'].replaceChildren(...(extra ? [extra.cloneNode(true)] : []));
@@ -690,6 +693,7 @@ async function start() {
     else if (event.key === 'Enter' && !onLink && !state.travel && stop(state.index)?.href) enter(state.index, stop(state.index).href);
   });
   ui.begin?.addEventListener('click', () => go(0));
+  if (ui.begin?.firstChild?.nodeType === 3) ui.begin.firstChild.textContent = worded(ui.begin.firstChild.textContent);
   // A typed or pasted #camp link climbs (or descends) to that camp.
   addEventListener('hashchange', () => { const index = indexOfHash(); if (index !== null) go(index); });
   for (const [i, entry] of stops) entry.link.addEventListener('click', event => {
