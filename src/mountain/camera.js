@@ -28,22 +28,25 @@ export function orbitOf(eye) {
   return { az: Math.atan2(eye[2], eye[0]), el: Math.asin(clamp((eye[1] - ORBIT.center) / dist, -1, 1)), dist };
 }
 
-// Moves the aim so the subject sits right of centre ('side', text on the left) or in the upper middle ('stack').
-function frameAside(eye, aim, layout) {
+// Moves the aim so the subject sits right of centre ('side', text on the left) or in the upper middle ('stack'), by
+// fractions of the distance to it.
+function frameAside(eye, aim, layout, aside = .16, drop = .12) {
   const forward = normalize(sub(aim, eye)), right = normalize(cross(forward, [0, 1, 0]));
   const distance = Math.hypot(...sub(aim, eye));
-  return add(aim, layout === 'side' ? scale(right, -distance * .16) : [0, -distance * .12, 0]);
+  return add(aim, layout === 'side' ? scale(right, -distance * aside) : [0, -distance * drop, 0]);
 }
 
-// Each camp is framed from outside the massif, a little ahead along the climb, looking up towards the
-// summit so the camp sits low in frame with the mountain and sky above it.
-// layout 'side': the camp sits right of centre (text on the left); 'stack': camp in the upper middle (text below).
+// Each camp is framed from outside the massif, a little ahead along the climb, looking up towards the summit so the
+// camp sits low in frame with the mountain above it. Near enough that the camp's scene reads (on a laptop about a fifth
+// larger than it was at 8.5 to 6.5 units out); the cost is the very top of the peak, out of frame from the lower camps.
+// layout 'side': the camp sits right of centre (text on the left), clear of the route; 'stack': camp in the middle of
+// the screen, above the card at its foot.
 export function stationPose(camp, summit, progress, terrain, layout) {
   const at = [camp.x, camp.y, camp.z];
   const preferred = camp.summit ? .5 : .22;
   const frame = offset => camp.summit
     ? { pose: { angle: camp.angle + offset, radius: 9, y: camp.y - 2.6 }, aim: [camp.x, camp.y - .9, camp.z] }
-    : { pose: { angle: camp.angle + offset, radius: camp.r + lerp(8.5, 6.5, progress), y: camp.y + .75 + progress * .45 }, aim: mix3(at, [summit.x, summit.y, summit.z], .3) };
+    : { pose: { angle: camp.angle + offset, radius: camp.r + lerp(7, 5.4, progress), y: camp.y + .7 + progress * .35 }, aim: mix3(at, [summit.x, summit.y, summit.z], .2) };
   // A shoulder peak can stand right in front of a camp. Try bearings either side of the preferred one
   // and keep the view that needs the least lifting, so the camera looks past the shoulder, not over it.
   let best = null;
@@ -53,7 +56,8 @@ export function stationPose(camp, summit, progress, terrain, layout) {
     if (!best || score < best.score) best = { ...view, score };
   }
   const { pose, aim } = best;
-  pose.target = frameAside(eyeOf(pose), aim, layout);
+  // The summit's frame is the whole peak, wide enough to need the full shift clear of the text; a camp's scene is small.
+  pose.target = camp.summit ? frameAside(eyeOf(pose), aim, layout) : frameAside(eyeOf(pose), aim, layout, .08, .2);
   return pose;
 }
 
