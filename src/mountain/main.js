@@ -164,14 +164,14 @@ async function start() {
   }
   // Lightning, when the valley has a storm: the renderer draws it, the ears hear it after it.
   const storm = createStorm(terrain);
-  // Other climbers resting at the camps (company.js): where their lanterns stand, a loose ring round the tent on the
-  // flat of each ledge, open to the view (all round the flag at the summit), and how many show at each, easing
-  // towards the count heard.
+  // Other climbers resting at the camps (company.js): where their lights stand, along the lip of each ledge on the
+  // side of the view, in front of the camp's own scene and clear of it, the first in the middle and the rest out to
+  // either side (all round the flag at the summit), and how many show at each, easing towards the count heard.
   const company = { spots: new Float32Array(camps.length * COMPANY * 3), amounts: new Float32Array(camps.length), heard: new Array(camps.length).fill(0) };
   camps.forEach((camp, i) => {
     for (let k = 0; k < COMPANY; k++) {
-      const angle = camp.summit ? camp.angle + (k + .5) / COMPANY * TAU : camp.angle + (k - (COMPANY - 1) / 2) * .5;
-      const reach = camp.summit ? .3 : .36 + (k % 2) * .1, x = camp.x + Math.cos(angle) * reach, z = camp.z + Math.sin(angle) * reach;
+      const angle = camp.summit ? camp.angle + (k + .5) / COMPANY * TAU : camp.angle + (k % 2 ? -1 : 1) * (.2 + (k >> 1) * .36);
+      const reach = camp.summit ? .3 : .46 - (k >> 1) * .015, x = camp.x + Math.cos(angle) * reach, z = camp.z + Math.sin(angle) * reach;
       company.spots.set([x, terrain.height(x, z) + .1, z], (i * COMPANY + k) * 3);
     }
   });
