@@ -164,7 +164,8 @@ in float vAo;
 out vec4 outColor;
 void main() {
   vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
-  vec3 color = light(weathered(vAlbedo, n, vWorld), n, vAo, .35, shadowAt(vWorld, n), vWorld);
+  vec3 albedo = weathered(vAlbedo, n, vWorld);
+  vec3 color = light(albedo, n, vAo, .35, shadowAt(vWorld, n), vWorld) + albedo * lamplight(n, vWorld);
   outColor = vec4(atmosphere(color, vWorld), 1.);
 }`;
 
