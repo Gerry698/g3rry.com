@@ -174,7 +174,7 @@ export function createRenderer(gl, scene, quality) {
       uSunDir: p.sun, uGlow: p.glow, uZenith: p.zenith, uHorizon: p.horizon, uBelow: p.below, uFog: [p.fog, p.haze],
       uShadow: shadowMap, uLightMatrix: lightMatrix, uShadowSize: shadowSize,
       uStars: p.stars, uMoon: p.moon, uMoonDir: moon.dir, uAurora: p.aurora, uSunDisc: p.sunDisc,
-      uLantern: LANTERN, uPennants: m.pennants, uProgress: m.progress, uAhead: m.ahead, uFocus: m.focus, uSummit: [scene.camps.at(-1).x, scene.camps.at(-1).y, scene.camps.at(-1).z], uCloud: p.cloud, uCloudAmount: 1, uSnow: p.snow, uHeight: targets.height,
+      uLantern: LANTERN, uPennants: m.pennants, uStrata: m.strata?.count ?? 0, uStrataColors: m.strata?.colors ?? new Float32Array(36), uProgress: m.progress, uAhead: m.ahead, uFocus: m.focus, uSummit: [scene.camps.at(-1).x, scene.camps.at(-1).y, scene.camps.at(-1).z], uCloud: p.cloud, uCloudAmount: 1, uSnow: p.snow, uHeight: targets.height,
       uResolution: [targets.width, targets.height], uClip: [NEAR, FAR]
     };
     Object.assign(common, weather.update(frame, renderValleyShadow));
