@@ -37,6 +37,9 @@ for (const camp of mountain.camps) {
   if (!/^[a-z][a-z0-9-]*$/.test(camp.id) || campIds.has(camp.id) || !camp.title || !camp.description) throw new Error('Invalid mountain camp: ' + camp.id);
   if (camp.href !== undefined && !/^\/(?!\/)|^https:\/\/[a-z0-9.-]+\.g3rry\.com\//.test(camp.href)) throw new Error('Camp links must be site paths or g3rry.com subdomains: ' + camp.id);
   if (camp.model !== undefined && !['trailhead', 'photography', 'phantom', 'survey', 'hut', 'mailboxes', 'summit'].includes(camp.model)) throw new Error('Unknown camp model: ' + camp.model);
+  // links: a few ways straight into what the camp leads to, listed on its card ({ title, text, href }).
+  if (camp.links !== undefined && !(Array.isArray(camp.links) && camp.links.length <= 6 && camp.links.every(link => link.title && link.text
+    && /^\/(?!\/)|^https:\/\/[a-z0-9.-]+\.g3rry\.com\//.test(link.href)))) throw new Error('Invalid camp links: ' + camp.id);
   campIds.add(camp.id);
 }
 // Two chapters off the trail: one inside the mountain (below), one past the summit (above). Each is a stop of its own
@@ -342,12 +345,48 @@ const printColors = await Promise.all(featured.map(async photo => {
   const vivid = pixels.map(p => ({ p, score: (Math.max(...p) - Math.min(...p)) * Math.max(...p) })).sort((a, b) => b.score - a.score).slice(0, Math.ceil(pixels.length / 20));
   return '#' + [0, 1, 2].map(c => Math.round(vivid.reduce((sum, { p }) => sum + p[c], 0) / vivid.length).toString(16).padStart(2, '0')).join('');
 }));
+// Notes (notes.g3rry.com) is built and published from its own folder, not this repository. Its camp's card says what
+// it holds, read from the published site at build time: how many explanations in how many fields, and the three
+// studied most lately. The last copy read is kept in .cache for a build without the network; with neither, the card
+// has only its line.
+async function notesDigest() {
+  const notesHome = 'https://notes.g3rry.com/', kept = path.join(cache, 'notes-digest.json');
+  usedCache.add('notes-digest.json');
+  try {
+    const read = async url => {
+      const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
+      if (!response.ok) throw new Error(url + ': ' + response.status);
+      return response.text();
+    };
+    const index = (await read(notesHome)).match(/<script src="(data\.js[^"]*)"/)?.[1];
+    if (!index) throw new Error('no data.js on ' + notesHome);
+    const text = await read(new URL(index, notesHome));
+    const kb = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
+    const lately = kb.articles.filter(article => article.last && article.en)
+      .sort((a, b) => b.last.localeCompare(a.last) || b.first.localeCompare(a.first)).slice(0, 3);
+    const digest = { fields: kb.domains.length, explanations: kb.articles.length, lately: lately.map(article => ({ id: article.id, title: article.en })) };
+    if (!digest.fields || !digest.explanations) throw new Error('an empty index on ' + notesHome);
+    await mkdir(path.dirname(kept), { recursive: true });
+    await writeFile(kept, JSON.stringify(digest));
+    return digest;
+  } catch (error) {
+    const last = await readFile(kept, 'utf8').then(JSON.parse, () => null);
+    console.warn('Notes digest: ' + error.message + (last ? '; using the last copy read.' : '; the Notes card shows only its line.'));
+    return last;
+  }
+}
+const notesHeld = await notesDigest();
 const campExtras = {
   photography: () => '<div class="camp-extra camp-photos">' + featured.map(photo => {
     const version = photo.versions[0];
     return '<a href="/photos/' + photo.id + '/"><img src="' + version.webp + '" alt="' + escape(photo.alt) + '" width="' + version.width + '" height="' + Math.round(photo.height * version.width / photo.width) + '" loading="lazy" decoding="async"></a>';
-  }).join('') + '</div>'
+  }).join('') + '</div>',
+  hut: () => notesHeld ? '<div class="camp-extra camp-digest"><p class="digest-count">' + notesHeld.explanations + ' explanations in ' + notesHeld.fields + ' fields</p>'
+    + (notesHeld.lately.length ? '<p class="digest-label">Lately</p><ul class="camp-links">' + notesHeld.lately.map(article => '<li><a href="https://notes.g3rry.com/#/a/'
+      + encodeURIComponent(article.id) + '"><span class="link-title">' + escape(article.title) + '</span></a></li>').join('') + '</ul>' : '') + '</div>' : ''
 };
+const campLinks = camp => camp.links ? '<ul class="camp-extra camp-links">' + camp.links.map(link => '<li><a href="' + escape(link.href) + '"><span class="link-title">'
+  + escape(link.title) + '</span> <span class="link-text">' + escape(link.text) + '</span></a></li>').join('') + '</ul>' : '';
 const campData = {
   photography: () => ' data-prints="' + printColors.join(',') + '"',
   phantom: async () => ' data-shape="' + await phantomPoints(site.phantom.shapes[0].source) + '"'
@@ -355,7 +394,7 @@ const campData = {
 const camps = await Promise.all(mountain.camps.map(async (camp, index) => '<li id="' + camp.id + '" data-kicker="' + escape(camp.kicker || 'Camp ' + numerals[index]) + '"' 
   + (camp.model ? ' data-model="' + camp.model + '"' + (campData[camp.model] ? await campData[camp.model]() : '') : '') + '>'
   + '<a href="' + escape(camp.href || '#' + camp.id) + '"' + (camp.href ? '' : ' data-pending') + '><span class="camp-number">' + numerals[index] + '</span><span class="camp-title">' + escape(camp.title) + '</span></a>'
-  + '<p>' + escape(camp.description) + '</p>' + (campExtras[camp.model] ? campExtras[camp.model]() : '') + '</li>'));
+  + '<p>' + escape(camp.description) + '</p>' + (campExtras[camp.model] ? campExtras[camp.model]() : '') + campLinks(camp) + '</li>'));
 const beyondMarks = { above: '↑', below: '↓' };
 const beyond = beyondSides.filter(side => mountain.beyond?.[side]).map(side => {
   const chapter = mountain.beyond[side];

@@ -66,6 +66,19 @@ h1, h2, p { margin: 0; }
 .mountain-card-extra .camp-photos { margin: 1.4rem 0 0; }
 .mountain-card-extra .camp-photos img { width: 92px; height: 62px; transition: transform .25s; }
 .mountain-card-extra .camp-photos a:hover img { transform: translateY(-3px); }
+/* Ways straight in (the Tools' instruments) and what the Notes hold, in the list and on the card. */
+.camp-links { list-style: none; margin: .9rem 0 0 3.3rem; padding: 0; display: grid; gap: .5rem; }
+.camp-links a { text-decoration: none; }
+.link-title { font: 500 1.2rem/1.2 var(--serif); color: var(--paper); transition: color .2s; }
+.link-text { color: var(--mist); font-size: .92rem; }
+.camp-links a:hover .link-title, .camp-links a:focus-visible .link-title { color: var(--lantern); }
+.camp-digest { margin: .9rem 0 0 3.3rem; }
+.digest-count, .digest-label { font: .68rem/1.4 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--mist); }
+.digest-count { color: var(--paper); }
+.digest-label { margin-top: 1rem; }
+.camp-digest .camp-links { margin: .45rem 0 0; }
+.mountain-card-extra .camp-links, .mountain-card-extra .camp-digest { margin: 1.3rem 0 0; max-width: 30em; }
+.mountain-card-extra .camp-digest .camp-links { margin-top: .45rem; }
 
 /* No WebGL2: the list sits over a still of the mountain. */
 .mountain-static body { background: linear-gradient(90deg, #050816e6 0%, #050816b3 45%, #05081666 100%), url(social.jpg) center / cover fixed; }
@@ -392,6 +405,10 @@ h1, h2, p { margin: 0; }
   .js:not(.mountain-static) .mountain-route { gap: 1.5rem; }
   .js:not(.mountain-static) .mountain-route ol { gap: .8rem; }
   .js:not(.mountain-static) .mountain-beyond li::before { height: .85rem; }
+  /* The card has the foot of a phone's screen: the instruments by name only, in a row; what the Notes hold in a line. */
+  .mountain-card-extra .camp-links { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; margin-top: 1rem; }
+  .mountain-card-extra .link-text, .mountain-card-extra .digest-label, .mountain-card-extra .camp-digest .camp-links { display: none; }
+  .mountain-card-extra .camp-digest { margin-top: 1rem; }
   /* On a phone the sound switch sits under the name and the answering line under the top bar; the card has the bottom. */
   .js:not(.mountain-static) .mountain-sound { right: auto; bottom: auto; left: max(22px, calc(env(safe-area-inset-left) + 16px)); top: calc(var(--top) + 62px); gap: .5rem; }
   .sound-label, .sound-themes [aria-checked="true"] span { display: none; }
