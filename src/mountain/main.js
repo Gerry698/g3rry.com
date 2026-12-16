@@ -568,10 +568,12 @@ async function start() {
     line.hidden = !others;
     if (others) line.lastChild.textContent = others === 1 ? 'One other climber is resting here' : others + ' other climbers are resting here';
   }
+  let carded = null;
   function showCard(index) {
     if (!ui.card) return;
     ui.intro && ui.intro.classList.toggle('is-hidden', index !== IDLE && state.started);
     const entry = index === null ? null : stop(index);
+    carded = entry;
     if (!entry) { ui.card.classList.remove('is-visible'); return; }
     // Out at the moon the height is the moon's distance.
     ui['card-kicker'].textContent = entry.kicker + ' · ' + (index === ABOVE ? MOON_KM.toLocaleString('en-US') + ' km' : meters(isCamp(index) ? camps[index].y : HEART.at[1]).toLocaleString('en-US') + ' m');
@@ -595,7 +597,8 @@ async function start() {
     ui['card-pending'].textContent = entry.pending || 'Trail under construction';
     if (entry.href) ui['card-link'].href = entry.href;
     ui.card.hidden = false;
-    requestAnimationFrame(() => ui.card.classList.add('is-visible'));
+    // (Unless the lens has left again before the frame comes: a card shown then would ride along over the journey.)
+    requestAnimationFrame(() => { if (carded === entry) ui.card.classList.add('is-visible'); });
   }
 
   function routeBoard(from) {
