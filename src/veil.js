@@ -210,6 +210,101 @@
       }
     },
 
+    // A surveyor's eyepiece: the view narrows to a round field with its cross hairs and stadia marks, the scale round
+    // the rim turns as the focus is taken, and the field closes to a point.
+    reticle: {
+      time: [880, 980],
+      draw(c, w, h, p, scale) {
+        const cx = w / 2, cy = h / 2, reach = Math.hypot(w, h) / 2 * 1.03;
+        const narrow = easeInOut(smooth(0, .45, p)), r = reach * (1 - .58 * narrow) * (1 - easeInOut(smooth(.5, 1, p)));
+        const ink = smooth(0, .3, p) * (1 - smooth(.88, 1, p));
+        c.fillStyle = '#040508';
+        c.beginPath();
+        c.rect(0, 0, w, h);
+        c.arc(cx, cy, Math.max(0, r), 0, 2 * Math.PI, true);
+        c.fill('evenodd');
+        if (r < 1) return;
+        const vignette = c.createRadialGradient(cx, cy, r * .55, cx, cy, r);
+        vignette.addColorStop(0, 'rgba(4,5,8,0)');
+        vignette.addColorStop(1, 'rgba(4,5,8,' + (.55 * narrow) + ')');
+        c.fillStyle = vignette;
+        c.beginPath(); c.arc(cx, cy, r, 0, 2 * Math.PI); c.fill();
+        c.lineWidth = scale;
+        c.strokeStyle = 'rgba(255,207,125,' + (.55 * ink) + ')';
+        c.beginPath(); c.arc(cx, cy, r, 0, 2 * Math.PI); c.stroke();
+        // The graduated rim: a tick every 5 degrees, longer every 30, turning as the instrument is brought to bear.
+        const turn = p * .5;
+        c.strokeStyle = 'rgba(247,243,236,' + (.4 * ink) + ')';
+        c.beginPath();
+        for (let k = 0; k < 72; k++) {
+          const a = turn + k / 72 * 2 * Math.PI, long = k % 6 ? .035 : .075;
+          c.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+          c.lineTo(cx + Math.cos(a) * r * (1 - long), cy + Math.sin(a) * r * (1 - long));
+        }
+        c.stroke();
+        // Cross hairs, broken at the centre, and the two short stadia hairs above and below it.
+        const gap = r * .05, hair = (x0, y0, x1, y1) => { c.moveTo(x0, y0); c.lineTo(x1, y1); };
+        c.strokeStyle = 'rgba(247,243,236,' + (.5 * ink) + ')';
+        c.beginPath();
+        hair(cx - r * .92, cy, cx - gap, cy); hair(cx + gap, cy, cx + r * .92, cy);
+        hair(cx, cy - r * .92, cx, cy - gap); hair(cx, cy + gap, cx, cy + r * .92);
+        for (const s of [-1, 1]) hair(cx - r * .16, cy + s * r * .22, cx + r * .16, cy + s * r * .22);
+        c.stroke();
+        c.fillStyle = 'rgba(255,207,125,' + (.8 * ink) + ')';
+        c.beginPath(); c.arc(cx, cy, 1.6 * scale, 0, 2 * Math.PI); c.fill();
+      }
+    },
+
+    // A page turned over: the corner lifts and the fold runs across the window, the back of the sheet passing over
+    // it, until the whole page has turned and only the dark under it is left.
+    page: {
+      time: [900, 1000],
+      draw(c, w, h, p, scale) {
+        // The fold runs square to d, from the lower right corner (C) towards the upper left.
+        const C = [w, h], d = (() => { const x = -w, y = -h * 1.35, l = Math.hypot(x, y); return [x / l, y / l]; })();
+        const corners = [[0, 0], [w, 0], [w, h], [0, h]], along = q => (q[0] - C[0]) * d[0] + (q[1] - C[1]) * d[1];
+        const s = easeInOut(p) * Math.max(...corners.map(along)) * 1.02;
+        // The part already lifted: the window on the corner's side of the fold.
+        const lifted = [];
+        corners.forEach((q, i) => {
+          const next = corners[(i + 1) % 4], a = along(q) - s, b = along(next) - s;
+          if (a <= 0) lifted.push(q);
+          if ((a < 0) !== (b < 0)) { const t = a / (a - b); lifted.push([q[0] + (next[0] - q[0]) * t, q[1] + (next[1] - q[1]) * t]); }
+        });
+        if (lifted.length < 3) return;
+        const path = (points, fresh = true) => { if (fresh) c.beginPath(); points.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); };
+        c.fillStyle = '#000';
+        path(lifted); c.fill();
+        // The sheet's shadow on the page still lying flat, along the fold.
+        const foot = [C[0] + d[0] * s, C[1] + d[1] * s], spread = Math.min(w, h) * .09;
+        const shade = c.createLinearGradient(foot[0], foot[1], foot[0] + d[0] * spread, foot[1] + d[1] * spread);
+        shade.addColorStop(0, 'rgba(0,0,0,.5)');
+        shade.addColorStop(1, 'rgba(0,0,0,0)');
+        c.save();
+        c.beginPath(); c.rect(0, 0, w, h); path(lifted, false); c.clip('evenodd');
+        c.fillStyle = shade; c.fillRect(0, 0, w, h);
+        c.restore();
+        // The back of the sheet: the lifted part mirrored over the fold, dark paper whose rules are mirrored with it.
+        const flap = lifted.map(q => { const k = 2 * (s - along(q)); return [q[0] + d[0] * k, q[1] + d[1] * k]; });
+        const back = c.createLinearGradient(foot[0], foot[1], foot[0] + d[0] * s, foot[1] + d[1] * s);
+        back.addColorStop(0, '#2b3152');
+        back.addColorStop(1, '#151a33');
+        c.save();
+        path(flap); c.fillStyle = back; c.fill(); c.clip();
+        const rule = [1 - 2 * d[0] * d[0], -2 * d[0] * d[1]], across = [-rule[1], rule[0]], far = Math.hypot(w, h) * 2, gap = 26 * scale;
+        c.strokeStyle = 'rgba(247,243,236,.07)'; c.lineWidth = scale;
+        c.beginPath();
+        for (let k = -Math.ceil(far / gap); k * gap < far; k++) {
+          const o = [foot[0] + across[0] * k * gap, foot[1] + across[1] * k * gap];
+          c.moveTo(o[0] - rule[0] * far, o[1] - rule[1] * far); c.lineTo(o[0] + rule[0] * far, o[1] + rule[1] * far);
+        }
+        c.stroke();
+        c.restore();
+        c.strokeStyle = 'rgba(255,207,125,.35)'; c.lineWidth = scale;
+        path(flap); c.stroke();
+      }
+    },
+
     // A letter sealed: the side flaps fold in, the pocket rises, the top flap comes down and a wax seal is pressed.
     envelope: {
       time: [1050, 1050],

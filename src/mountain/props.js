@@ -9,7 +9,8 @@ const COLORS = {
   wood: paint('#a7794b'), woodDark: paint('#5d4330'), stone: paint('#9c968c'), stoneLight: paint('#c4beb2'), stoneDark: paint('#7d786f'),
   ember: paint('#ff7a2a'), flame: paint('#ffc35a'), pack: paint('#a8452f'), packLight: paint('#c45f3f'), mat: paint('#3f6f8a'),
   camera: paint('#26272b'), cameraTop: paint('#8e8a84'), glass: paint('#7fa8c9'), paper: paint('#f4efe4'), line: paint('#d8d2c4'),
-  metal: paint('#8d97a0'), metalDark: paint('#5f6870'), lamp: paint('#ffd08a'), mailFlag: paint('#d23c2c')
+  metal: paint('#8d97a0'), metalDark: paint('#5f6870'), lamp: paint('#ffd08a'), mailFlag: paint('#d23c2c'),
+  survey: paint('#e3a72f'), surveyDark: paint('#a8761d'), staff: paint('#c8402f'), screen: paint('#a6e3cf'), slate: paint('#4b4148')
 };
 const MAILBOXES = ['#b8483a', '#3f6f8f', '#d9b44a', '#5e8c5a', '#e8e2d6', '#7a5c8e'].map(paint);
 const PENNANTS = ['#ffd27a', '#f2f0ea', '#c8553d', '#4f9a94', '#4a6fa5'].map(paint);
@@ -157,6 +158,52 @@ export function buildProps(surface, camps, extra = null) {
       frustum(center, add(center, [0, .03, 0]), .07, .06, 6, COLORS.stoneDark);
       spark = [center[0], center[1] + 1.15, center[2], .75];
       light(add(center, [0, .06, 0]), [.55, .6, 1], .12, .3);
+    }
+    if (camp.model === 'survey') {
+      // The tools: a surveyor's instrument on a yellow tripod, sighting a red and white levelling staff across the
+      // ledge, its case on the ground beside it and a small screen lit on its back.
+      const staffFoot = at(-.02, -.6, -.02), feet = at(.13, -.3, -.02), apex = add(feet, [0, .27, 0]);
+      const aim = normalize([staffFoot[0] - apex[0], 0, staffFoot[2] - apex[2]]), side = [-aim[2], 0, aim[0]];
+      for (let i = 0; i < 3; i++) {
+        const t = camp.angle + i / 3 * TAU + .9, [x, z] = [feet[0] + Math.cos(t) * .09, feet[2] + Math.sin(t) * .09];
+        frustum(ground(x, z, -.02), apex, .008, .006, 4, i ? COLORS.survey : COLORS.surveyDark);
+      }
+      frustum(apex, add(apex, [0, .012, 0]), .03, .03, 6, COLORS.metalDark);
+      const body = add(apex, [0, .012, 0]);
+      box(body, side, .046, .05, .04, COLORS.survey, COLORS.surveyDark);
+      for (const s of [-1, 1]) box(add(body, add(scale(side, s * .019), [0, .05, 0])), side, .008, .03, .022, COLORS.surveyDark);
+      const eye = add(body, [0, .066, 0]);
+      frustum(add(eye, scale(aim, -.04)), add(eye, scale(aim, .045)), .01, .014, 6, COLORS.camera);
+      frustum(add(eye, scale(aim, .045)), add(eye, scale(aim, .047)), .012, .012, 6, COLORS.glass, .35);
+      box(add(body, add(scale(aim, -.021), [0, .014, 0])), side, .032, .022, .004, COLORS.screen, COLORS.screen, .6);
+      // The staff, in bands, broad face to the instrument.
+      for (let k = 0; k < 7; k++) box(add(staffFoot, [0, k * .062, 0]), side, .03, .062, .012, k % 2 ? COLORS.paper : COLORS.staff);
+      const kit = at(.24, -.12, -.01);
+      box(kit, along, .075, .042, .048, COLORS.surveyDark, COLORS.woodDark);
+      box(add(kit, [0, .042, 0]), along, .03, .008, .008, COLORS.camera);
+      light(add(body, add(scale(aim, -.06), [0, .02, 0])), [.55, .95, .8], .05, .1);
+    }
+    if (camp.model === 'hut') {
+      // The notes: a small stone hut with a slate roof, its window lit, someone still at work inside.
+      const origin = at(-.02, -.5, -.03), length = .28, depth = .2, wall = .13, rise = .1, eave = .035;
+      box(origin, along, length, wall, depth, COLORS.stoneLight, COLORS.stone);
+      const roof = (r, t, up) => local(origin, r, t, up);
+      for (const s of [1, -1]) {
+        const low = s * (depth / 2 + eave), ends = [-length / 2 - .025, length / 2 + .025];
+        push([roof(low, ends[0], wall - .02), roof(low, ends[1], wall - .02), roof(0, ends[1], wall + rise), roof(low, ends[0], wall - .02), roof(0, ends[1], wall + rise), roof(0, ends[0], wall + rise)], s > 0 ? COLORS.slate : COLORS.camera);
+        push([roof(depth / 2, s * length / 2, wall), roof(-depth / 2, s * length / 2, wall), roof(0, s * length / 2, wall + rise)], COLORS.stone);
+      }
+      box(roof(-.045, -.085, wall + .03), along, .036, .11, .036, COLORS.stoneDark);
+      // Door and window on the side that faces out over the valley.
+      box(roof(depth / 2 + .002, .075, 0), along, .05, .09, .008, COLORS.woodDark);
+      const pane = roof(depth / 2 + .002, -.05, .04);
+      box(pane, along, .06, .05, .006, COLORS.lamp, COLORS.lamp, .85);
+      box(roof(depth / 2 + .006, -.05, .04), along, .006, .05, .004, COLORS.woodDark);
+      box(roof(depth / 2 + .006, -.05, .063), along, .06, .005, .004, COLORS.woodDark);
+      // A stack of books on the sill outside, and the bench under it.
+      box(roof(depth / 2 + .05, -.05, 0), along, .12, .03, .035, COLORS.wood, COLORS.woodDark);
+      [COLORS.staff, COLORS.mat, COLORS.paper].forEach((color, i) => box(roof(depth / 2 + .05, -.075 + i * .004, .03 + i * .011), along, .042 - i * .006, .011, .03, color));
+      light(roof(depth / 2 + .07, -.05, .06), [1, .64, .32], .12, .12);
     }
     if (camp.model === 'mailboxes') {
       // A row of mailboxes on their own posts, in different colours, two with their flags up, and a lamp.

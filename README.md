@@ -1,6 +1,6 @@
 # g3rry.com
 
-Gerry Zhao 的个人网站：首页是一座用 WebGL2 画的雪山，营地通向摄影画廊、Phantom 光点实验、g3mail 和留言板。
+Gerry Zhao 的个人网站：首页是一座用 WebGL2 画的雪山，七个营地通向摄影画廊、Phantom 光点实验、照片工具（tools.g3rry.com）、学习笔记（notes.g3rry.com）、g3mail 和留言板。两个子域名各有自己的仓库，这里只放入口。
 
 - 网站：[g3rry.com](https://g3rry.com/)，摄影：[g3rry.com/photos/](https://g3rry.com/photos/)，实验：[g3rry.com/phantom/](https://g3rry.com/phantom/)，留言板：[g3rry.com/guestbook/](https://g3rry.com/guestbook/)
 - 维护与发布：[维护手册](docs/maintenance.md)，留言板：[留言板手册](docs/guestbook.md)

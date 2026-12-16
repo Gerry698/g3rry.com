@@ -1,17 +1,19 @@
 {
   "title": "Gerry Zhao — The Ascent",
-  "description": "Photographs, experiments in light, a mailbox and a guestbook, laid out as camps on one mountain. Scroll or click to climb.",
+  "description": "Photographs, experiments in light, tools for your own pictures, study notes, a mailbox and a guestbook, laid out as camps on one mountain. Scroll or click to climb.",
   "intro": {
     "kicker": "Gerry Zhao · The Ascent",
     "title": "Chasing light.\nKeeping moments.",
-    "description": "A little space for the things that catch my eye — on the street, in the quiet, and somewhere in between. Five camps on one mountain.",
+    "description": "A little space for the things that catch my eye — on the street, in the quiet, and somewhere in between. Seven camps on one mountain.",
     "hint": "Scroll or click to climb"
   },
   "camps": [
     { "id": "about", "kicker": "Trailhead", "title": "About", "description": "Who is climbing, and why the mountain.", "model": "trailhead" },
     { "id": "photography", "kicker": "Camp II", "title": "Photography", "description": "Fleeting light, familiar strangers, and the small scenes worth keeping.", "href": "/photos/", "model": "photography" },
     { "id": "phantom", "kicker": "Camp III", "title": "The Phantom", "description": "Experiments in light, depth and place: a thousand little points that grew into a million.", "href": "/phantom/", "model": "phantom" },
-    { "id": "mail", "kicker": "Camp IV", "title": "g3mail", "description": "Keeping in touch. A free @g3rry.com mailbox, open to anyone who climbs this far.", "href": "https://mail.g3rry.com/", "model": "mailboxes" },
+    { "id": "tools", "kicker": "Camp IV", "title": "Tools", "description": "The lab’s instruments, for your own photographs: what a file gives away, another aperture, a distance, the hour of its light. Nothing is uploaded.", "href": "https://tools.g3rry.com/", "model": "survey" },
+    { "id": "notes", "kicker": "Camp V", "title": "Notes", "description": "What I study, worked through in full: physics, mathematics and a little chemistry, each beside the handwritten pages it grew from. Written in Chinese.", "href": "https://notes.g3rry.com/", "model": "hut" },
+    { "id": "mail", "kicker": "Camp VI", "title": "g3mail", "description": "Keeping in touch. A free @g3rry.com mailbox, open to anyone who climbs this far.", "href": "https://mail.g3rry.com/", "model": "mailboxes" },
     { "id": "summit", "kicker": "Summit register", "title": "Say hello", "description": "Every climber signs the book at the top. Leave a note for whoever comes next.", "href": "/guestbook/", "model": "summit" }
   ],
   "beyond": {
@@ -19,7 +21,7 @@
       "id": "heart",
       "kicker": "Below the trail",
       "title": "The Heart",
-      "description": "Every lantern on the mountain is lit from here. The rock keeps the site as it would have been in eight other years, layer under layer.",
+      "description": "Every light on the mountain is lit from here. The rock keeps the site as it would have been in eight other years, layer under layer.",
       "href": "/eras/",
       "pending": "Still crystallising",
       "eras": 8
