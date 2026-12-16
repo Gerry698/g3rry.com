@@ -160,8 +160,8 @@ export function buildProps(surface, camps, extra = null) {
       }
       frustum(center, add(center, [0, .03, 0]), .07, .06, 6, COLORS.stoneDark);
       // The mark gathers over the camp, not over the ring beside it: at that width it would run off a narrow screen
-      // and under the names of the route. Low enough to stand against the rock behind the ledge, not the snow above
-      // it, where points of light are lost by day.
+      // and under the names of the route. Lower than it was, too, so the mark and the camp read as one thing. (By day
+      // it still lies over sunlit snow from most screens, where points of light are faint; it is a night piece.)
       const over = at(.05, -.1);
       spark = [over[0], over[1] + .9, over[2], .7];
       light(add(center, [0, .06, 0]), [.55, .6, 1], .12, .3);
