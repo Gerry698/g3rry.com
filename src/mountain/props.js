@@ -124,7 +124,8 @@ export function buildProps(surface, camps, extra = null) {
     }
     if (camp.model === 'photography') {
       // A camera on a tripod facing the view, and three prints drying on a line, each in a featured photograph's colour.
-      const feet = at(.24, -.28, -.02), apex = add(feet, [0, .3, 0]);
+      // (The tripod stands past the end of the line, so the camera does not cover a print from where the lens rests.)
+      const feet = at(.2, -.54, -.02), apex = add(feet, [0, .3, 0]);
       for (let i = 0; i < 3; i++) {
         const t = camp.angle + i / 3 * TAU + .5, [x, z] = [feet[0] + Math.cos(t) * .1, feet[2] + Math.sin(t) * .1];
         frustum(ground(x, z, -.02), apex, .008, .006, 4, COLORS.camera);
@@ -135,7 +136,7 @@ export function buildProps(surface, camps, extra = null) {
       const lens = add(apex, add(scale(facing, .035), [0, .032, 0]));
       frustum(lens, add(lens, scale(facing, .05)), .026, .03, 8, COLORS.camera);
       frustum(add(lens, scale(facing, .05)), add(lens, scale(facing, .052)), .024, .024, 8, COLORS.glass, .35);
-      const left = at(-.02, -.4, -.03), right = at(-.02, -.78, -.03);
+      const left = at(-.12, -.2, -.03), right = at(-.1, -.58, -.03);
       for (const stick of [left, right]) frustum(stick, add(stick, [0, .32, 0]), .01, .008, 4, COLORS.woodDark);
       const a = add(left, [0, .3, 0]), b = add(right, [0, .3, 0]);
       const rope = s => add(add(scale(a, 1 - s), scale(b, s)), [0, -.035 * 4 * s * (1 - s), 0]);
@@ -152,42 +153,47 @@ export function buildProps(surface, camps, extra = null) {
     }
     if (camp.model === 'phantom') {
       // A ring of standing stones; the points of light gather above it (drawn by the renderer's spark pass).
-      const center = at(.16, -.4, -.02);
-      for (let i = 0; i < 5; i++) {
-        const t = i / 5 * TAU + .3, stone = ground(center[0] + Math.cos(t) * .17, center[2] + Math.sin(t) * .17, -.02);
-        frustum(stone, add(stone, [0, .1 + next() * .1, 0]), .032, .018, 4, i % 2 ? COLORS.stoneLight : COLORS.stone, 0, next() * TAU);
+      const center = at(.1, -.33, -.02);
+      for (let i = 0; i < 6; i++) {
+        const t = i / 6 * TAU + .3, stone = ground(center[0] + Math.cos(t) * .15, center[2] + Math.sin(t) * .15, -.02);
+        frustum(stone, add(stone, [0, .12 + next() * .11, 0]), .036, .02, 4, i % 2 ? COLORS.stoneLight : COLORS.stone, 0, next() * TAU);
       }
       frustum(center, add(center, [0, .03, 0]), .07, .06, 6, COLORS.stoneDark);
-      spark = [center[0], center[1] + 1.15, center[2], .75];
+      // The mark gathers over the camp, not over the ring beside it: at that width it would run off a narrow screen
+      // and under the names of the route. Low enough to stand against the rock behind the ledge, not the snow above
+      // it, where points of light are lost by day.
+      const over = at(.05, -.1);
+      spark = [over[0], over[1] + .9, over[2], .7];
       light(add(center, [0, .06, 0]), [.55, .6, 1], .12, .3);
     }
     if (camp.model === 'survey') {
-      // The tools: a surveyor's instrument on a yellow tripod, sighting a red and white levelling staff across the
-      // ledge, its case on the ground beside it and a small screen lit on its back.
-      const staffFoot = at(-.02, -.6, -.02), feet = at(.13, -.3, -.02), apex = add(feet, [0, .27, 0]);
+      // The tools: a surveyor's instrument on a yellow tripod, sighting a red and white levelling staff that stands
+      // against the rock at the back of the ledge, its case on the ground beside it and a small screen lit on its
+      // back, turned to the view. Built a third larger than life beside the tent, or it is only a few thin lines.
+      const k = 1.3, staffFoot = at(-.12, -.45, -.02), feet = at(.2, -.18, -.02), apex = add(feet, [0, .27 * k, 0]);
       const aim = normalize([staffFoot[0] - apex[0], 0, staffFoot[2] - apex[2]]), side = [-aim[2], 0, aim[0]];
       for (let i = 0; i < 3; i++) {
-        const t = camp.angle + i / 3 * TAU + .9, [x, z] = [feet[0] + Math.cos(t) * .09, feet[2] + Math.sin(t) * .09];
-        frustum(ground(x, z, -.02), apex, .008, .006, 4, i ? COLORS.survey : COLORS.surveyDark);
+        const t = camp.angle + i / 3 * TAU + .9, [x, z] = [feet[0] + Math.cos(t) * .1 * k, feet[2] + Math.sin(t) * .1 * k];
+        frustum(ground(x, z, -.02), apex, .011, .008, 4, i ? COLORS.survey : COLORS.surveyDark);
       }
-      frustum(apex, add(apex, [0, .012, 0]), .03, .03, 6, COLORS.metalDark);
-      const body = add(apex, [0, .012, 0]);
-      box(body, side, .046, .05, .04, COLORS.survey, COLORS.surveyDark);
-      for (const s of [-1, 1]) box(add(body, add(scale(side, s * .019), [0, .05, 0])), side, .008, .03, .022, COLORS.surveyDark);
-      const eye = add(body, [0, .066, 0]);
-      frustum(add(eye, scale(aim, -.04)), add(eye, scale(aim, .045)), .01, .014, 6, COLORS.camera);
-      frustum(add(eye, scale(aim, .045)), add(eye, scale(aim, .047)), .012, .012, 6, COLORS.glass, .35);
-      box(add(body, add(scale(aim, -.021), [0, .014, 0])), side, .032, .022, .004, COLORS.screen, COLORS.screen, .6);
+      frustum(apex, add(apex, [0, .012 * k, 0]), .03 * k, .03 * k, 6, COLORS.metalDark);
+      const body = add(apex, [0, .012 * k, 0]);
+      box(body, side, .046 * k, .05 * k, .04 * k, COLORS.survey, COLORS.surveyDark);
+      for (const s of [-1, 1]) box(add(body, add(scale(side, s * .019 * k), [0, .05 * k, 0])), side, .008 * k, .03 * k, .022 * k, COLORS.surveyDark);
+      const eye = add(body, [0, .066 * k, 0]);
+      frustum(add(eye, scale(aim, -.04 * k)), add(eye, scale(aim, .045 * k)), .01 * k, .014 * k, 6, COLORS.camera);
+      frustum(add(eye, scale(aim, .045 * k)), add(eye, scale(aim, .047 * k)), .012 * k, .012 * k, 6, COLORS.glass, .35);
+      box(add(body, add(scale(aim, -.021 * k), [0, .014 * k, 0])), side, .032 * k, .022 * k, .004, COLORS.screen, COLORS.screen, .6);
       // The staff, in bands, broad face to the instrument.
-      for (let k = 0; k < 7; k++) box(add(staffFoot, [0, k * .062, 0]), side, .03, .062, .012, k % 2 ? COLORS.paper : COLORS.staff);
-      const kit = at(.24, -.12, -.01);
-      box(kit, along, .075, .042, .048, COLORS.surveyDark, COLORS.woodDark);
-      box(add(kit, [0, .042, 0]), along, .03, .008, .008, COLORS.camera);
-      light(add(body, add(scale(aim, -.06), [0, .02, 0])), [.55, .95, .8], .05, .1);
+      for (let n = 0; n < 7; n++) box(add(staffFoot, [0, n * .066, 0]), side, .038, .066, .014, n % 2 ? COLORS.paper : COLORS.staff);
+      const kit = at(.3, -.36, -.01);
+      box(kit, along, .085, .048, .054, COLORS.surveyDark, COLORS.woodDark);
+      box(add(kit, [0, .048, 0]), along, .034, .009, .009, COLORS.camera);
+      light(add(body, add(scale(aim, -.06 * k), [0, .02 * k, 0])), [.55, .95, .8], .05, .1);
     }
     if (camp.model === 'hut') {
       // The notes: a small stone hut with a slate roof, its window lit, someone still at work inside.
-      const origin = at(-.02, -.5, -.03), length = .28, depth = .2, wall = .13, rise = .1, eave = .035;
+      const origin = at(-.02, -.47, -.03), length = .28, depth = .2, wall = .13, rise = .1, eave = .035;
       box(origin, along, length, wall, depth, COLORS.stoneLight, COLORS.stone);
       const roof = (r, t, up) => local(origin, r, t, up);
       for (const s of [1, -1]) {
@@ -208,9 +214,10 @@ export function buildProps(surface, camps, extra = null) {
       light(roof(depth / 2 + .07, -.05, .06), [1, .64, .32], .12, .12);
     }
     if (camp.model === 'mailboxes') {
-      // A row of mailboxes on their own posts, in different colours, two with their flags up, and a lamp.
+      // A row of mailboxes on their own posts, in different colours, two with their flags up, and a lamp behind
+      // them. The row runs from in front of the tent back across the ledge and ends before the ledge does.
       MAILBOXES.forEach((color, i) => {
-        const t = -.2 - i * .1, foot = at(.14 + (i % 2) * .03, t, -.03), base = add(foot, [0, .2 + (i % 3) * .015, 0]);
+        const t = -.05 - i * .08, foot = at(.25 - i * .032 + (i % 2) * .02, t, -.03), base = add(foot, [0, .2 + (i % 3) * .015, 0]);
         frustum(foot, base, .011, .01, 4, COLORS.woodDark, 0, TAU / 8);
         // A touch of the lamp's light on each box, so the colours still read once the sun is down.
         box(base, along, .072, .056, .088, color, color.map(c => Math.round(c * .82)), .12);
@@ -220,7 +227,7 @@ export function buildProps(surface, camps, extra = null) {
         if (i === 1 || i === 4) box(flagBase, out, .012, .055, .006, COLORS.mailFlag);
         else box(flagBase, out, .05, .01, .006, COLORS.mailFlag);
       });
-      const lampFoot = at(.2, -.12, -.03), lamp = add(lampFoot, [0, .3, 0]);
+      const lampFoot = at(-.03, -.3, -.03), lamp = add(lampFoot, [0, .34, 0]);
       frustum(lampFoot, lamp, .013, .011, 4, COLORS.woodDark, 0, TAU / 8);
       box(lamp, along, .045, .055, .045, COLORS.lamp, COLORS.lamp, .8);
       box(add(lamp, [0, .055, 0]), along, .06, .012, .06, COLORS.metalDark);

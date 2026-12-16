@@ -89,7 +89,8 @@ export function createTerrain(seed = 11) {
     let h = water.carve(x, z, base(x, z));
     for (const ledge of ledges) {
       const d = Math.hypot(x - ledge.x, z - ledge.z);
-      if (d < ledge.r) h = lerp(h, ledge.y, smoothstep(ledge.r, ledge.r * .35, d) * .9);
+      // Level out to six tenths of its radius: a camp's scene (props.js) stands within half a unit of its centre.
+      if (d < ledge.r) h = lerp(h, ledge.y, smoothstep(ledge.r, ledge.r * .6, d) * .9);
     }
     return h;
   }
