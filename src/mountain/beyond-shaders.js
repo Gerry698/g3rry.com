@@ -365,6 +365,7 @@ void main() {
 // Home, seen from the moon: sea, land, ice at the poles and cloud over them, the sun glinting off the sea, and a thin
 // blue shell of air that shows as a bright edge on the day side and a soft ring beyond it.
 export const homeFragment = header + noise + orb + `
+uniform vec4 uOrbLamp;  // where on it the summit is (from its centre, in the world), and how bright its lantern
 float layers(vec3 p) { return vnoise3(p) * .5 + vnoise3(p * 2.1 + 5.) * .28 + vnoise3(p * 4.6 + 11.) * .14 + vnoise3(p * 9.7 + 3.) * .08; }
 void main() {
   vec3 rd; float footprint;
@@ -397,6 +398,11 @@ void main() {
   // The air along the edge.
   float edge = pow(1. - max(dot(n, -rd), 0.), 3.);
   color += air * edge * day * .9;
+  // The summit's lantern: a point of warm light on the ground itself, steady. (It was a sprite laid over the summit,
+  // which is inside the shell of air whose depth this pass writes: its rim came and went through the shell from one
+  // frame to the next, and home flickered.)
+  float off = 1. - dot(n, uOrbLamp.xyz);
+  color += vec3(1., .6, .26) * (exp(-off * 1400.) * 1.5 + exp(-off * 160.) * .2) * uOrbLamp.w;
   float cover = clamp((1. - miss) / (footprint + 1e-5) + .5, 0., 1.);
   outColor = vec4(color * uOrbPower.x * cover, uOrbPower.y * cover);
 }`;
