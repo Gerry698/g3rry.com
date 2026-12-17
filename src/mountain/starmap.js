@@ -93,8 +93,8 @@ export function createStarmap(chart, { after, open, home = 'https://notes.g3rry.
   return {
     // rest: the lens's resting pose out there ({ eye, target }), whose view the chart is laid against.
     place(rest, nextLayout, fov, aspect) {
-      const forward = normalize(sub(rest.target, rest.eye)), right = normalize(cross(forward, [0, 1, 0])), up = cross(right, forward);
-      const key = [...forward, fov, aspect, nextLayout].map(v => typeof v === 'number' ? v.toFixed(4) : v).join();
+      const forward = normalize(sub(rest.target, rest.eye)), right = normalize(cross(forward, rest.up || [0, 1, 0])), up = cross(right, forward);
+      const key = [...forward, ...up, fov, aspect, nextLayout].map(v => typeof v === 'number' ? v.toFixed(4) : v).join();
       if (key === basis && layout === nextLayout) return;
       basis = key; layout = nextLayout;
       const region = REGION[layout] || REGION.side, tall = Math.tan(fov / 2), wide = tall * aspect;

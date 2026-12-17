@@ -24,7 +24,8 @@ uniform vec3 uCamPos, uSunDir, uGlow, uZenith, uHorizon, uBelow;
 uniform vec2 uFog;
 uniform float uSpace;  // leaving for the moon: the air runs out and the world below goes dark (0 on the mountain, 1 away)
 ${weatherAir}
-vec3 skyColor(vec3 d) {
+// sun: how much of the sun's glow is in it (all of it in the sky itself; a share of it in the air over the ground).
+vec3 skyColor(vec3 d, float sun) {
   float e = d.y;
   // Blend in a perceptual (square-root) space so warm horizons and blue zeniths don't meet in grey.
   vec3 color = mix(sqrt(uHorizon), sqrt(uZenith), pow(clamp(e, 0., 1.), .45));
@@ -32,10 +33,11 @@ vec3 skyColor(vec3 d) {
   color *= color;
   float s = max(dot(d, uSunDir), 0.);
   float band = exp(-abs(e - .015) * 8.);
-  color += uGlow * (pow(s, 5.) * .5 + pow(s, 40.) * .8) * (.3 + .7 * band);
-  color += uGlow * band * .1 * (.35 + .65 * s);
+  color += uGlow * (pow(s, 5.) * .5 + pow(s, 40.) * .8) * (.3 + .7 * band) * sun;
+  color += uGlow * band * .1 * (.35 + .65 * s) * sun;
   return color;
 }
+vec3 skyColor(vec3 d) { return skyColor(d, 1.); }
 vec3 atmosphere(vec3 color, vec3 world) {
   vec3 ray = world - uCamPos;
   float dist = length(ray);
@@ -45,7 +47,7 @@ vec3 atmosphere(vec3 color, vec3 world) {
   float k = d.y * falloff;
   float heightFog = uFog.y * 2.5 * exp(-uCamPos.y * falloff) * (abs(k) > 1e-4 ? (1. - exp(-k * dist)) / k : dist);
   float amount = 1. - exp(-max(dist - 10., 0.) * uFog.x - heightFog);
-  vec3 haze = mix(uHorizon, skyColor(normalize(vec3(d.x, max(d.y, .0), d.z))), .65);
+  vec3 haze = mix(uHorizon, skyColor(hazeward(d), HAZE_SUN), .65);
   return lowAir(color, haze, amount, world) * (1. - uSpace);
 }
 `;

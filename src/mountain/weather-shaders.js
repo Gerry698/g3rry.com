@@ -30,20 +30,27 @@ uniform vec4 uLowFog;  // top of the valley air, depth of its soft top, how fast
 uniform vec4 uFocus;  // the camp in view and how far the clouds have parted for it (shaders.js, cloudVertex)
 uniform sampler2DShadow uLowShadow;
 uniform mat4 uLowLightMatrix;
+// The air between the lens and the ground has the colour of the sky low down the same way. Level or below, a line of
+// sight takes the horizon's (eased into: a hard stop at the lens's own height rules a line straight across the frame
+// when the sun is low and its glow is in the haze); and only a share of the sun's glow, or with a low sun every clear
+// morning and evening is a fog.
+const float HAZE_SUN = .3;
+vec3 hazeward(vec3 d) { return normalize(vec3(d.x, .5 * (d.y + sqrt(d.y * d.y + .02)), d.z)); }
 // The same gradient as skyColor() in shaders.js, in the valley's colours.
-vec3 lowSky(vec3 d) {
+vec3 lowSky(vec3 d, float sun) {
   float e = d.y;
   vec3 color = mix(sqrt(uLowHorizon), sqrt(uLowZenith), pow(clamp(e, 0., 1.), .45));
   color = mix(color, sqrt(uLowBelow), smoothstep(.0, -.2, e));
   color *= color;
   float s = max(dot(d, uLowSunDir), 0.);
   float band = exp(-abs(e - .015) * 8.);
-  color += uLowGlow * (pow(s, 5.) * .5 + pow(s, 40.) * .8) * (.3 + .7 * band);
-  color += uLowGlow * band * .1 * (.35 + .65 * s);
+  color += uLowGlow * (pow(s, 5.) * .5 + pow(s, 40.) * .8) * (.3 + .7 * band) * sun;
+  color += uLowGlow * band * .1 * (.35 + .65 * s) * sun;
   // Lightning lights the cloud overhead, brightest towards the strike.
   if (uFlash.w > 0.) color += FLASH * uFlash.w * (.12 + 1.1 * pow(max(dot(d, normalize(uFlash.xyz - uCamPos)), 0.), 4.)) * smoothstep(-.3, .2, e);
   return color;
 }
+vec3 lowSky(vec3 d) { return lowSky(d, 1.); }
 // How much of the sky in direction d the deck hides from a lens under it: more the deeper under it the lens is and
 // the lower it looks, and all of it under a full overcast.
 float overhead(vec3 d) {
@@ -75,7 +82,7 @@ vec3 lowAir(vec3 color, vec3 haze, float amount, vec3 world) {
   vec3 toFocus = world - uFocus.xyz;
   fog *= 1. - uFocus.w * .8 * exp(-dot(toFocus, toFocus) * .1);
   vec3 d = ray / dist;
-  vec3 low = mix(uLowHorizon, lowSky(normalize(vec3(d.x, max(d.y, 0.), d.z))), .65);
+  vec3 low = mix(uLowHorizon, lowSky(hazeward(d), HAZE_SUN), .65);
   color = mix(vec3(dot(color, vec3(.2126, .7152, .0722))), color, mix(1., uLowAir.y, w));
   color = mix(color, mix(haze, low, w), clamp(amount, 0., 1.));
   return mix(color, low, 1. - exp(-fog));
