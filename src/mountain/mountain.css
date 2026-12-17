@@ -57,6 +57,8 @@ h1, h2, p { margin: 0; }
 /* Other climbers resting at this camp now (company.js). */
 .mountain-company { display: flex; align-items: center; gap: .6rem; margin: .45rem 0 0; font: .62rem/1.4 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--mist); }
 .mountain-company[hidden] { display: none; }
+/* ...or one who was, within the hour: an ember, not a light. */
+.mountain-company.is-ember i { background: #c9552a; box-shadow: 0 0 6px #c9552a; opacity: .85; animation: none; }
 .mountain-company i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--lantern); box-shadow: 0 0 8px var(--lantern); animation: live-pulse 2.4s ease-in-out infinite; }
 .mountain-intro h1 { font: 500 clamp(3.2rem, 6.6vw, 6.4rem)/.95 var(--serif); letter-spacing: -.015em; margin-top: 1.1rem; }
 .mountain-lede { margin-top: 1.6rem; max-width: 27em; color: var(--mist); font-size: 1.02rem; }
@@ -120,11 +122,13 @@ h1, h2, p { margin: 0; }
 .mountain-chart { display: none; }
 .js:not(.mountain-static) .mountain-chart {
   display: block; position: absolute; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; z-index: 1; pointer-events: none;
-  opacity: 0; visibility: hidden; transition: opacity .35s, visibility 0s .35s;
+  opacity: 0; visibility: hidden;
 }
-.js:not(.mountain-static) .mountain-chart.is-shown { opacity: 1; visibility: visible; transition: opacity 1.6s ease .5s, visibility 0s; }
+/* Out with the sky as the lens comes round to rest (starmap.js sets how far); its stars can be chosen once it rests. */
+.js:not(.mountain-static) .mountain-chart.is-out { visibility: visible; }
+.mountain-chart:not(.is-shown) .chart-star { pointer-events: none; }
 .mountain-chart svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.chart-lines line { stroke: #efe2c4; stroke-opacity: .26; stroke-width: .8; transition: stroke-opacity .3s, stroke .3s; }
+.chart-lines line { stroke: #efe2c4; stroke-opacity: .34; stroke-width: .9; transition: stroke-opacity .3s, stroke .3s; }
 .chart-lines line.is-lit { stroke: var(--lantern); stroke-opacity: .85; }
 .has-named .chart-lines line:not(.is-lit) { stroke-opacity: .08; }
 .chart-star { pointer-events: auto; cursor: pointer; outline: none; }

@@ -88,9 +88,18 @@ export function createTerrain(seed = 11) {
     // The waterfall, its pool and the river are cut into the ground (water.js); camp ledges stay level over them.
     let h = water.carve(x, z, base(x, z));
     for (const ledge of ledges) {
-      const d = Math.hypot(x - ledge.x, z - ledge.z);
-      // Level out to six tenths of its radius: a camp's scene (props.js) stands within half a unit of its centre.
-      if (d < ledge.r) h = lerp(h, ledge.y, smoothstep(ledge.r, ledge.r * .6, d) * .9);
+      const dx = x - ledge.x, dz = z - ledge.z;
+      if (dx * dx + dz * dz > ledge.r * ledge.r) continue;
+      // A shelf on a mountainside, not a table set into it: long along the slope and narrow across it (so the rock
+      // behind is cut and the lip in front built out as little as may be), its outline uneven, and its ground still
+      // falling a little towards the lip and rolling a little, as ground does. A camp's scene (props.js) stands
+      // within half a unit of its centre along the shelf and a third of one across, where it is nearly level.
+      const far = Math.hypot(ledge.x, ledge.z) || 1, ox = ledge.x / far, oz = ledge.z / far;
+      const across = dx * ox + dz * oz, along = dz * ox - dx * oz, turn = Math.atan2(across, along), key = ledge.x * 3.1 + ledge.z * 1.7;
+      const d = Math.hypot(along / .98, across / .66) * (1 + .14 * Math.sin(3 * turn + key) + .08 * Math.sin(5 * turn - key * 1.9));
+      if (d >= 1) continue;
+      const level = ledge.y - across * .09 + detail(x * 1.9, z * 1.9) * .035;
+      h = lerp(h, level, smoothstep(1, .56, d) * .88);
     }
     return h;
   }
@@ -139,7 +148,7 @@ export function placeCamps(terrain, count, startAngle = 1.95) {
     camps.push({ x: best.x, z: best.z, y: terrain.base(best.x, best.z), angle: best.angle, r: Math.hypot(best.x, best.z) });
   }
   camps.push({ x: summit.x, z: summit.z, y: summit.y, angle: startAngle + (count - 1) * step, r: Math.hypot(summit.x, summit.z), summit: true });
-  terrain.setLedges(camps.filter(camp => !camp.summit).map(camp => ({ x: camp.x, z: camp.z, y: camp.y + .02, r: .85 })));
+  terrain.setLedges(camps.filter(camp => !camp.summit).map(camp => ({ x: camp.x, z: camp.z, y: camp.y + .02, r: 1.25 })));
   for (const camp of camps) camp.y = terrain.height(camp.x, camp.z);
   return camps;
 }

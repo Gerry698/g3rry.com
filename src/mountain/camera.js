@@ -40,8 +40,9 @@ function frameAside(eye, aim, layout, aside = .16, drop = .12) {
 // camp sits low in frame with the mountain above it. Near enough that the camp's scene reads (on a laptop about a fifth
 // larger than it was at 8.5 to 6.5 units out); the cost is the very top of the peak, out of frame from the lower camps.
 // layout 'side': the camp sits right of centre (text on the left), clear of the route; 'stack': camp in the middle of
-// the screen, above the card at its foot.
-export function stationPose(camp, summit, progress, terrain, layout) {
+// the screen, above the card at its foot. others: the other camps, which a view is marked down for showing under the
+// card's text ('side': the lit tents of the camp below, across the words, make both hard to read).
+export function stationPose(camp, summit, progress, terrain, layout, others = []) {
   const at = [camp.x, camp.y, camp.z];
   const preferred = camp.summit ? .5 : .22;
   const frame = offset => camp.summit
@@ -52,13 +53,24 @@ export function stationPose(camp, summit, progress, terrain, layout) {
   let best = null;
   for (const offset of camp.summit ? [.5, .25, .75, 1] : [.22, .4, .05, .6, -.12, .8, -.3, 1]) {
     const view = frame(offset);
-    const score = lift(view.pose, at, terrain) + Math.abs(offset - preferred) * 4;
+    let score = lift(view.pose, at, terrain) + Math.abs(offset - preferred) * 4;
+    // The summit's frame is the whole peak, wide enough to need the full shift clear of the text; a camp's scene is small.
+    view.pose.target = camp.summit ? frameAside(eyeOf(view.pose), view.aim, layout) : frameAside(eyeOf(view.pose), view.aim, layout, .08, .2);
+    if (layout === 'side' && !camp.summit && others.some(other => underText(view.pose, other))) score += 3;
     if (!best || score < best.score) best = { ...view, score };
   }
-  const { pose, aim } = best;
-  // The summit's frame is the whole peak, wide enough to need the full shift clear of the text; a camp's scene is small.
-  pose.target = camp.summit ? frameAside(eyeOf(pose), aim, layout) : frameAside(eyeOf(pose), aim, layout, .08, .2);
-  return pose;
+  return best.pose;
+}
+
+// Whether a point shows where a camp's card has its text, on a wide screen: the left of the frame, from the title down
+// (in the frame's own halves, on a nominal 16:10 screen; the card is narrower on a wider one).
+function underText(pose, point) {
+  const eye = eyeOf(pose), forward = normalize(sub(pose.target, eye)), right = normalize(cross(forward, [0, 1, 0])), up = cross(right, forward);
+  const to = sub([point.x, point.y, point.z], eye), depth = to[0] * forward[0] + to[1] * forward[1] + to[2] * forward[2];
+  if (depth <= 0) return false;
+  const tan = Math.tan(FOV.landscape * Math.PI / 360);
+  const x = (to[0] * right[0] + to[1] * right[1] + to[2] * right[2]) / depth / (tan * 1.6), y = (to[0] * up[0] + to[1] * up[1] + to[2] * up[2]) / depth / tan;
+  return x > -1 && x < -.12 && y > -.8 && y < .45;
 }
 
 // Raises and pulls back the pose until nothing stands between the lens and the camp; returns the steps taken.
@@ -146,16 +158,21 @@ function timing(times, values) {
 }
 const turnTo = (a, b, w) => { const m = mix3(a, b, w), l = Math.hypot(...m); return l > 1e-5 ? scale(m, 1 / l) : b; };
 const facing = pose => normalize(sub(pose.target, pose.eye));
+// How far the lens lifts its eyes over the view it is leaving or coming home to, while the ground is out of the frame.
+const SKYWARD = 18 * Math.PI / 180;
 
 // Moonward's flight, planned once as it sets off. ground: the view on the mountain it leaves from (out) or comes home
 // to (back), an eye and a target; rest: the view at the moon (spacePose) when the flight was planned; moon: the
 // chapter's places (beyond.js, spaceMoon), whose `toward` runs from the summit over the crest ahead of that view.
-//   Out: it eases forward, rises just over the summit's crest and skims on, level, as the far side falls away under
-//   it, gathering speed; the moon shows over the horizon ahead and the lens lifts and goes for it, faster and faster,
-//   past its edge, then slows round on to the far side and turns, last of all, to look home.
-//   Back: it leaves the far side looking home and swings wide round it while the mountain is still dark, coming round
-//   behind the view it is going home to; the mountain shows, and the lens glides straight in along that view's line of
-//   sight, slowing to a stop, with nothing left to turn.
+// Both ways the sky is the seam: whatever is left behind goes out by the bottom of the frame, there is a moment of
+// nothing but stars, and what is arrived at comes in by the bottom of the frame or grows ahead. Nothing fades.
+//   Out: the lens lifts straight off and tips up to the moon, which stands high ahead; the mountain and the horizon
+//   sink out under the frame, and it goes for the moon, faster and faster, past its edge, then slows round on to the
+//   far side and turns, last of all, to look home.
+//   Back: it leaves the far side looking home, which grows ahead as the lens swings wide round it, coming round high
+//   behind the view it is going home to; there it lifts its eyes to the stars as home passes under the frame, and
+//   sinks: the ranges, then the mountain, come up into the frame from below, and it glides in along that view's line
+//   of sight, slowing to a stop.
 // The returned function gives the pose at t (0 to 1 of the flight's time), with `rush`, how hard it is going (the lens
 // widens with it), and is handed the live rest pose so the end of the flight meets the slow drift there.
 export function planFlight(ground, rest, moon, terrain, back = false) {
@@ -164,26 +181,35 @@ export function planFlight(ground, rest, moon, terrain, back = false) {
   const clear = (p, lift) => [p[0], Math.max(p[1], terrain.height(p[0], p[2]) + lift), p[2]];
   const near = add(center, add(scale(side, -radius * 1.5), add(scale(up, radius * .9), scale(toward, -radius * 1.25))));
   let points, times;
+  const groundLook = facing(ground), flat = normalize([groundLook[0], 0, groundLook[2]]);
+  // The view it leaves or comes home to, with its eyes lifted to the sky: nothing of the ground is in it from on high.
+  const skyward = normalize(add(flat, [0, Math.tan(SKYWARD), 0]));
   if (!back) {
-    const crest = clear(add(summit, add(scale(level, 1.8), [0, 2.1, 0])), 1.3);
-    const beyond = clear(add(summit, add(scale(level, 13), [0, 1.7, 0])), 1.6);
-    const climb = add(beyond, add(scale(toward, 36), scale(level, 4)));
-    points = [ground.eye, crest, beyond, climb, near, rest.eye];
-    times = [0, .2, .37, .49, .75, 1];
+    // Straight up first (a low moon is flown to from higher, so the ranges are under the frame before it sets out).
+    const lift = clear(add(ground.eye, add(scale(level, 1.2), [0, 7, 0])), 2);
+    const climb = add(top, add(scale(toward, 64), [0, 30 * (1 - toward[1]), 0]));
+    points = [ground.eye, lift, climb, near, rest.eye];
+    times = [0, .17, .4, .76, 1];
   } else {
-    // All the turning is done out in the dark: the lens swings wide round home, well off to the side (never over the
-    // summit, where looking down at it would spin the frame), and comes round behind the view it is going home to,
-    // on that view's own line of sight. By the time the mountain shows it only has to glide straight in along it,
-    // slowing, without turning.
-    const look = facing(ground), offset = sub(ground.eye, summit), across = normalize(cross([0, 1, 0], level));
+    // The turning is done out in the dark: the lens swings wide round home, well off to the side, and comes round
+    // high behind the view it is going home to, on that view's own bearing. From there it only sinks and glides in.
+    const offset = sub(ground.eye, summit), across = normalize(cross([0, 1, 0], level));
     const turn = Math.sign(offset[0] * across[0] + offset[2] * across[2]) || 1;
-    const behind = clear(add(ground.eye, add(scale(look, -30), [0, 3, 0])), 3);
-    const homeward = normalize([behind[0] - summit[0], 0, behind[2] - summit[2]]);
+    const behind = clear(add(ground.eye, add(scale(groundLook, -30), [0, 3, 0])), 3);
+    // The glide in from there is a straight line: lifted at its far end until it clears whatever rises under it.
+    let raise = 0;
+    for (let f = .08; f < .92; f += .07) {
+      const p = mix3(behind, ground.eye, f);
+      raise = Math.max(raise, (terrain.height(p[0], p[2]) + 1.6 - p[1]) / (1 - f));
+    }
+    behind[1] += raise;
+    const above = add(behind, add(scale(flat, -34), [0, 84, 0]));
+    const homeward = normalize([above[0] - summit[0], 0, above[2] - summit[2]]);
     let wide = add(level, homeward);
     wide = Math.hypot(...wide) < .3 ? scale(across, turn) : normalize(wide);
-    const swing = add(summit, add(scale(wide, 110), [0, 60, 0]));
-    points = [rest.eye, near, swing, behind, ground.eye];
-    times = [0, .16, .34, .52, 1];
+    const swing = add(summit, add(scale(wide, 120), [0, 100, 0]));
+    points = [rest.eye, near, swing, above, behind, ground.eye];
+    times = [0, .14, .32, .52, .76, 1];
   }
   const path = spline(points), last = points.length - 1;
   // Lengths along the path, to move by distance rather than by the spline's own parameter.
@@ -198,24 +224,25 @@ export function planFlight(ground, rest, moon, terrain, back = false) {
     const f = (s - lengths[low]) / Math.max(lengths[high] - lengths[low], 1e-6);
     return path((low + f) / STEPS);
   };
-  const plannedRest = rest.eye, groundLook = facing(ground);
+  const plannedRest = rest.eye;
   return (t, live) => {
     const s = along(t), drift = sub(live.eye, plannedRest);
     let eye = placeAt(s), look;
     if (!back) {
       eye = add(eye, scale(drift, smoothstep(.75, 1, t)));
-      // Where the path goes next, a little way on (farther on the faster it goes), is where it looks.
-      const ahead = sub(placeAt(s + 3 + s * .6), eye), way = Math.hypot(...ahead) > 1e-3 ? normalize(ahead) : facing(live);
-      look = turnTo(groundLook, way, smoothstep(0, .18, t));
-      look = turnTo(look, normalize(sub(center, eye)), smoothstep(.36, .52, t));
+      if (t < .4) eye = clear(eye, 1);
+      // It tips up to the moon as it lifts off, and keeps it in the middle of the frame all the way.
+      look = turnTo(groundLook, normalize(sub(center, eye)), smoothstep(.02, .3, t));
       look = turnTo(look, facing(live), smoothstep(.7, .985, t));
     } else {
-      // Home all the way, then, once in line behind the view, that view's own direction; from there on it holds still.
+      // Home all the way out in the dark; over it, the sky ahead; then, sinking, the view it is going home to.
       eye = add(eye, scale(drift, 1 - smoothstep(0, .25, t)));
+      if (t > .6) eye = clear(eye, lerp(1, 0, smoothstep(.9, 1, t)));
       look = turnTo(facing(live), normalize(sub(top, eye)), smoothstep(.02, .2, t));
-      look = turnTo(look, groundLook, smoothstep(.46, .6, t));
+      look = turnTo(look, skyward, smoothstep(.4, .54, t));
+      look = turnTo(look, groundLook, smoothstep(.6, .8, t));
     }
-    const rush = Math.sin(Math.PI * (back ? smoothstep(.1, .6, t) : smoothstep(.38, .86, t))) ** 2;
+    const rush = Math.sin(Math.PI * (back ? smoothstep(.06, .56, t) : smoothstep(.3, .86, t))) ** 2;
     return { eye, target: add(eye, scale(look, 100)), rush };
   };
 }

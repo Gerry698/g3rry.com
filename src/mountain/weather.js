@@ -71,10 +71,12 @@ export function conditions(params, reduced) {
       }
       return { ...cache, version, drift, calm: reduced.matches };
     },
-    // The weather Worker's answer ({ kind, intensity, rise, set, zone }); it eases in like a change in the sky menu.
+    // The weather Worker's answer ({ kind, intensity, rise, set, high, zone }); it eases in like a change in the sky
+    // menu. With the place's sunrise, sunset and noon height the sun stands where the visitor's own does, now.
     here(data) {
       if (!KINDS.includes(data?.kind) || !Number.isFinite(data.intensity)) return;
-      const light = data.zone === zone && Number.isFinite(data.rise) && Number.isFinite(data.set) && data.set - data.rise > 1 ? { rise: data.rise, set: data.set } : null;
+      const light = data.zone === zone && Number.isFinite(data.rise) && Number.isFinite(data.set) && data.set - data.rise > 1
+        ? { rise: data.rise, set: data.set, ...(Number.isFinite(data.high) ? { high: clamp(data.high, LOW, 86) } : {}) } : null;
       local = { kind: data.kind, intensity: clamp(data.intensity, .15, 1), light };
       cache = null; version++; drift = true;
     },
@@ -107,15 +109,18 @@ function hourPalette(hour, { rise, set }) {
   return mixHours(PALETTES.night, PALETTES.night, 0);
 }
 
-// Where the sun and the moon stand at a local hour. The sun goes round once a day: highest at noon, on the horizon at
-// the day's sunrise and sunset, under the mountain at night. The moon is full and keeps opposite it, a little higher,
-// so it clears one horizon as the sun reaches the other and one of the two is always up.
-const SOUTH = 164, HIGH = 52, UNDER = 40;
-export function heavens(hour, { rise, set }) {
+// Where the sun and the moon stand at a local hour. The sun goes round once a day: highest at noon (high degrees up:
+// the visitor's own noon sun where the weather Worker has said, as low as LOW in a northern winter; HIGH otherwise),
+// on the horizon at the day's sunrise and sunset, under the mountain at night; between them it climbs as the real one
+// does (the sine of its height goes with the cosine of the hour's turn). The moon is full and keeps opposite it, a
+// little higher, so it clears one horizon as the sun reaches the other and one of the two is always up.
+const SOUTH = 164, HIGH = 52, LOW = 14, UNDER = 40;
+export function heavens(hour, { rise, set, high = HIGH }) {
   const turn = (hour - (rise + set) / 2) / 24 * TAU, half = (set - rise) / 48 * TAU;
   // 1 at noon, 0 at sunrise and sunset, down to -1 at night.
   const height = Math.max(-1, (Math.cos(turn) - Math.cos(half)) / (1 - Math.cos(half)));
-  const bearing = SOUTH + turn * 180 / Math.PI, sunUp = height * (height > 0 ? HIGH : UNDER), moonUp = Math.min(44, 5 - sunUp * .95);
+  const sunUp = height > 0 ? Math.asin(Math.sin(high * Math.PI / 180) * height) * 180 / Math.PI : height * UNDER;
+  const bearing = SOUTH + turn * 180 / Math.PI, moonUp = Math.min(44, 5 - sunUp * .95);
   return { sun: direction(bearing, sunUp), moon: direction(bearing + 180, moonUp), sunUp, moonUp };
 }
 

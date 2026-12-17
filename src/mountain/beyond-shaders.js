@@ -376,7 +376,9 @@ void main() {
   // Outside the ground: only the air, thinning outwards, lit on the sun's side.
   if (miss >= 1.) {
     vec3 at = normalize(uCamPos + rd * along - uOrb.xyz);
-    float glow = pow(1. - (miss - 1.) / (AIR - 1.), 2.2) * smoothstep(-.35, .3, dot(at, uOrbLight));
+    // (Never below nothing: along the shell's soft outer edge a pixel lies a little past it, and a negative base
+    // would make it no number at all, which shows as a ring of black dots round home.)
+    float glow = pow(max(1. - (miss - 1.) / (AIR - 1.), 0.), 2.2) * smoothstep(-.35, .3, dot(at, uOrbLight));
     outColor = vec4(air * glow * .55 * uOrbPower.x * hit.w, 0.);
     return;
   }

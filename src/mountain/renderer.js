@@ -2,7 +2,7 @@ import { program, precompile, vertexArray, texture, framebuffer, renderbuffer } 
 import * as shaders from './shaders.js';
 import { detailShapes } from './detail.js';
 import { createWaterRenderer, warmUpWater } from './water-renderer.js';
-import { orthographic, lookAt, multiply, add, scale, dot, smoothstep, TAU } from './math.js';
+import { orthographic, lookAt, multiply, add, scale, dot, smoothstep, lerp, TAU } from './math.js';
 import { createWeather, weatherSources } from './weather.js';
 import { createBeyond, warmUpBeyond, heartBeat } from './beyond-renderer.js';
 import { COMPANY } from './company.js';
@@ -305,14 +305,17 @@ export function createRenderer(gl, scene, quality) {
       glowColors.set([l[4] * power, l[5] * power, l[6] * power, 0], at);
     }
     // Other climbers: each lantern fades in as its climber arrives and out as they leave (frame.company.amounts runs
-    // smoothly from 0 to COMPANY per camp), and breathes a little, slower than a flame.
+    // smoothly from 0 to COMPANY per camp), and breathes a little, slower than a flame. Where the first of them stood
+    // an ember stays for the hour after the last has gone (company.embers, 1 down to 0): smaller, redder, going out.
     for (let i = 0; i < companyCount; i++) {
-      const at = (companyStart + i) * 4, k = i % COMPANY, company = frame.company;
-      const amount = company ? Math.min(1, Math.max(0, company.amounts[Math.floor(i / COMPANY)] - k)) : 0;
-      if (amount <= 0) { glowData.fill(0, at, at + 4); glowColors.fill(0, at, at + 4); continue; }
+      const at = (companyStart + i) * 4, k = i % COMPANY, company = frame.company, camp = Math.floor(i / COMPANY);
+      const amount = company ? Math.min(1, Math.max(0, company.amounts[camp] - k)) : 0;
+      const ember = company && k === 0 ? (1 - amount) * (company.embers?.[camp] || 0) : 0;
+      if (amount <= 0 && ember <= .004) { glowData.fill(0, at, at + 4); glowColors.fill(0, at, at + 4); continue; }
       const power = 1.3 * amount * (1 + Math.sin(frame.time * (1.1 + k * .23) + i * 1.7) * .15);
-      glowData.set([company.spots[i * 3], company.spots[i * 3 + 1], company.spots[i * 3 + 2], .08], at);
-      glowColors.set([LANTERN[0] * power, LANTERN[1] * power, LANTERN[2] * power, 0], at);
+      const glow = (.25 + .75 * ember) * ember * (1 + Math.sin(frame.time * .7 + i * 2.3) * .22);
+      glowData.set([company.spots[i * 3], company.spots[i * 3 + 1] - .04 * (1 - amount), company.spots[i * 3 + 2], lerp(.055, .08, amount)], at);
+      glowColors.set([LANTERN[0] * power + 1.5 * glow, LANTERN[1] * power + .42 * glow, LANTERN[2] * power + .1 * glow, 0], at);
     }
     if (scene.cave) {
       // The shard in the doorway keeps the heart's time, and burns brighter when the Heart is called or approached.
@@ -329,7 +332,7 @@ export function createRenderer(gl, scene, quality) {
     }
 
     if (spark && scene.props.spark && show('spark')) {
-      programs.spark.use().set({ ...common, uSpark: scene.props.spark, uForm: m.form, uPointer: m.pointer, uAspect: targets.width / targets.height, uSparkPower: 1 + m.form * 2.4 });
+      programs.spark.use().set({ ...common, uSpark: scene.props.spark, uForm: m.form, uPointer: m.pointer, uAspect: targets.width / targets.height, uSparkPower: (1 + m.form * 2.4) * (m.spark || 1) });
       gl.bindVertexArray(spark.array.vao);
       gl.drawArrays(gl.POINTS, 0, spark.count);
     }

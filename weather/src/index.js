@@ -1,6 +1,7 @@
 // The valley's weather: what the sky is doing where the visitor is, now, for the mountain on the home page
 // (src/mountain/weather.js shows it below the cloud deck).
-//   GET /api/weather   { kind, intensity, rise, set, zone }, or { kind: null } when the place or the weather is unknown
+//   GET /api/weather   { kind, intensity, rise, set, high, zone }, or { kind: null } when the place or the weather is
+//                      unknown (high: how many degrees up the sun stands at noon there today)
 // The place is the one Cloudflare's edge already reads from the visitor's address (request.cf: a city, not a street),
 // rounded to a tenth of a degree, about 10 km. It goes to Open-Meteo (open-meteo.com, data under CC BY 4.0) and
 // nowhere else; nothing about the visit is stored or logged. Open-Meteo's answer for each rounded place is cached at
@@ -38,7 +39,17 @@ export function readWeather(data) {
   if (kind === 'cloud' && Number.isFinite(cover)) intensity = Math.min(1, Math.max(.15, (cover - 20) / 80));
   const rise = hourOf(data.daily?.sunrise?.[0]), set = hourOf(data.daily?.sunset?.[0]);
   const day = rise !== null && set !== null && set - rise > 1 && set - rise < 23 ? { rise: round(rise), set: round(set) } : {};
-  return { kind, intensity, ...day, zone: typeof data.timezone === 'string' ? data.timezone : null };
+  const high = day.rise === undefined ? null : noonHeight(data.latitude, data.daily.sunrise[0]);
+  return { kind, intensity, ...day, ...(high === null ? {} : { high }), zone: typeof data.timezone === 'string' ? data.timezone : null };
+}
+// How high the sun stands at noon, in whole degrees, at a latitude on a date ("2026-12-16..."): a quarter turn less
+// the distance between the latitude and the sun's own (its declination, from the day of the year).
+export function noonHeight(latitude, date) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(date || '');
+  if (!Number.isFinite(latitude) || Math.abs(latitude) > 90 || !match) return null;
+  const day = (Date.UTC(+match[1], +match[2] - 1, +match[3]) - Date.UTC(+match[1], 0, 1)) / 864e5 + 1;
+  const declination = -23.44 * Math.cos(2 * Math.PI * (day + 10) / 365);
+  return Math.round(Math.max(0, 90 - Math.abs(latitude - declination)));
 }
 const round = value => Math.round(value * 1000) / 1000;
 

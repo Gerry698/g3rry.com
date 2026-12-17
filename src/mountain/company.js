@@ -1,9 +1,11 @@
 // Other climbers: the page tells the climbers Worker (climbers/, g3rry.com/api/climbers) which camp it rests at, and
-// hears how many rest at each. The renderer lights a faint lantern at a camp for each of the others (up to COMPANY).
+// hears how many rest at each, and how long ago each camp was last left (for an hour: WARM). The renderer lights a
+// faint lantern at a camp for each of the others (up to COMPANY), and an ember where someone has been and gone.
 // Only a camp's number is ever sent, or null on the way between camps; the connection closes while the page is hidden
 // and opens again when it is back. If it cannot be had (a local copy, an outage) the mountain simply stays empty.
 
 export const COMPANY = 6;
+export const WARM = 3600;  // seconds a camp stays warm after it is left (climbers/src/trail.js)
 const GIVE_UP = 5;  // failures in a row, without ever joining, before the page stops trying
 
 export function joinTrail(onHere) {
@@ -25,14 +27,14 @@ export function joinTrail(onHere) {
     });
     own.addEventListener('message', event => {
       if (event.data === 'pong') return;
-      try { const data = JSON.parse(event.data); if (data && typeof data.here === 'object') onHere(data.here); } catch { /* not ours */ }
+      try { const data = JSON.parse(event.data); if (data && typeof data.here === 'object') onHere(data.here, data.warm && typeof data.warm === 'object' ? data.warm : {}); } catch { /* not ours */ }
     });
     own.addEventListener('close', () => {
       clearInterval(ping);
       // One the page has already replaced has nothing more to say: the counts are its successor's now.
       if (socket && socket !== own) return;
       socket = null;
-      onHere({});
+      onHere({}, {});
       if (document.hidden) return;
       failures++;
       clearTimeout(retry);
