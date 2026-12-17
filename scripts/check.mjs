@@ -23,7 +23,7 @@ async function walk(directory, prefix = '') {
 }
 const files = await walk(dist);
 const exactFiles = new Set(files);
-const allowedRoots = new Set(['index.html', '404.html', 'favicon.svg', 'robots.txt', 'sitemap.xml', 'CNAME', '.nojekyll', 'assets', 'photos', 'guestbook', 'Photo', 'phantom', 'mountain', 'legacy', 'eras', 'strata']);
+const allowedRoots = new Set(['index.html', '404.html', 'favicon.svg', 'robots.txt', 'sitemap.xml', 'CNAME', '.nojekyll', 'assets', 'photos', 'guestbook', 'Photo', 'phantom', 'mountain', 'legacy', 'eras', 'strata', 'valley']);
 for (const file of files) assert(allowedRoots.has(file.split('/')[0]), 'Unexpected published file: ' + file);
 assert.equal(report.photoCount, photos.length, 'Build report must match the current manifest.');
 assert.equal(report.photos.length, photos.length);
@@ -191,6 +191,23 @@ for (const photo of photos) {
   }
 }
 assert.equal(derivedBytes, report.displayImageBytes, 'Image-size report is stale.');
+// The Valley: its page is public and reached from the mountain; its years run up to the day's year and no further
+// (a later year must not be readable before its day); its scripts never turn text into HTML.
+const valleyConfig = JSON.parse(await readFile(path.join(root, 'content/valley.json'), 'utf8'));
+const valleyPage = htmlByFile.get('valley/index.html');
+assert(valleyPage && !valleyPage.includes('noindex') && sitemap.includes(new URL('/valley/', site.url).href), 'The Valley is public and in the sitemap.');
+assert(home.includes('href="/valley/"'), 'The mountain links to the Valley.');
+assert(valleyPage.includes('data-data="/valley/data/" data-seed="' + valleyConfig.seed + '"'), 'The Valley page must say where its years are.');
+const valleyIndex = JSON.parse(await readFile(path.join(dist, 'valley/data/seed-' + valleyConfig.seed + '/index.json'), 'utf8'));
+const { valleyYear } = await import('./valley.mjs');
+assert(valleyIndex.last === valleyIndex.years.length - 1 && valleyIndex.last <= valleyYear(valleyConfig) && valleyIndex.last >= valleyYear(valleyConfig) - 1, 'The Valley runs to the day\'s year: ' + valleyIndex.last);
+for (const file of files.filter(file => file.startsWith('valley/data/'))) {
+  const from = /\/b(\d+)\.json$/.exec(file)?.[1];
+  if (from) assert(Number(from) <= valleyIndex.last, 'A file of the Valley\'s years starts after today: ' + file);
+}
+for (const file of files.filter(file => /^assets\/valley-[0-9a-f]{12}\/[^/]+\.js$/.test(file))) {
+  assert.doesNotMatch(await readFile(path.join(dist, file), 'utf8'), /innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(|new Function/, 'Valley scripts must not build HTML from strings: ' + file);
+}
 for (const pathname of ['scripts', 'src', 'content', 'docs', 'node_modules', 'package.json', '.git']) {
   assert(!files.some(file => file === pathname || file.startsWith(pathname + '/')), 'Private build/source material was published.');
 }

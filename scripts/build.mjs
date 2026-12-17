@@ -7,6 +7,7 @@ import sharp from 'sharp';
 import { validatePhotos } from './photo-data.mjs';
 import { buildEras } from './eras/index.mjs';
 import { buildStrata } from './strata/index.mjs';
+import { runValley, buildValley } from './valley.mjs';
 import { ridgePaths } from './mountain-ridge.mjs';
 import { chartNotes } from './notes-sky.mjs';
 import { FOV } from '../src/mountain/camera.js';
@@ -47,9 +48,10 @@ for (const camp of mountain.camps) {
   if (camp.board !== undefined && (camp.board !== true || camp.href !== undefined)) throw new Error('A route board is "board": true, on a camp without a link: ' + camp.id);
   campIds.add(camp.id);
 }
-// Two chapters off the trail: one inside the mountain (below), one past the summit (above). Each is a stop of its own
-// with a card; it gets an "Enter" once it has an href, and until then shows its own "pending" line.
-const beyondSides = ['above', 'below'];
+// Chapters off the trail: one inside the mountain (below), one past the summit (above), and the Valley down the river
+// (down). Each is a stop of its own with a card; it gets an "Enter" once it has an href, and until then shows its own
+// "pending" line.
+const beyondSides = ['above', 'below', 'down'];
 for (const side of beyondSides) {
   const chapter = mountain.beyond?.[side];
   if (!chapter) continue;
@@ -185,8 +187,11 @@ async function assetFolder(source, name, extra = {}) {
   for (const [i, file] of files.entries()) await output(base.slice(1) + file, contents[i]);
   return files.map(file => base + file);
 }
+// The Valley, run up to the day's year before the mountain is put together: the mountain lights its houses.
+const valley = await runValley({ root, digest });
 // Latin subsets of two OFL fonts, self-hosted so the page needs nothing from other origins.
 const mountainFiles = await assetFolder('mountain', 'mountain', {
+  'valley.js': valley.mountain,
   'cormorant-garamond.woff2': 'node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-normal.woff2',
   'jetbrains-mono.woff2': 'node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2',
   // Shared preview image; the page also shows it behind the camp list when WebGL is unavailable.
@@ -402,7 +407,7 @@ const camps = await Promise.all(mountain.camps.map(async (camp, index) => '<li i
   + (camp.model ? ' data-model="' + camp.model + '"' + (campData[camp.model] ? await campData[camp.model]() : '') : '') + (camp.board ? ' data-board' : '') + '>'
   + '<a href="' + escape(camp.href || '#' + camp.id) + '"' + (camp.href ? '' : ' data-pending') + '><span class="camp-number">' + numerals[index] + '</span><span class="camp-title">' + escape(camp.title) + '</span></a>'
   + '<p>' + escape(camp.description) + '</p>' + (campExtras[camp.model] ? campExtras[camp.model]() : '') + campLinks(camp) + '</li>'));
-const beyondMarks = { above: '↑', below: '↓' };
+const beyondMarks = { above: '↑', below: '↓', down: '≈' };
 const beyond = beyondSides.filter(side => mountain.beyond?.[side]).map(side => {
   const chapter = mountain.beyond[side];
   return '<li id="' + chapter.id + '" class="beyond-' + side + '" data-beyond="' + side + '" data-kicker="' + escape(chapter.kicker || '') + '"'
@@ -545,12 +550,13 @@ for (const [index, photo] of generated.entries()) {
 // Other years: the same site rebuilt in earlier years of the web (scripts/eras/).
 await buildEras({ root, dist, output, cachedImage, digest, escape, policy, render, site, lab, photos: generated });
 await buildStrata({ root, dist, output, render, escape });
+const valleyPage = await buildValley({ root, output, digest, escape, policy, origin, site, veilScript, veilStyles, valley });
 await output('Photo/gallery.html', '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
   + '<meta http-equiv="refresh" content="0;url=/photos/"><meta name="robots" content="noindex"><link rel="canonical" href="' + escape(new URL('/photos/', origin).href) + '">'
   + '<title>Photography — ' + escape(site.name) + '</title></head><body><h1>The gallery has moved.</h1><p><a href="/photos/">Explore the photography collection</a></p></body></html>');
 // One folder is out of bounds for robots; people are welcome (it belongs to /strata/).
 await output('robots.txt', 'User-agent: *\nAllow: /\nDisallow: /eras/1996/private/\nSitemap: ' + new URL('/sitemap.xml', origin).href + '\n');
-await output('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' + escape(origin.href) + '</loc></url><url><loc>' + escape(new URL('/photos/', origin).href) + '</loc></url><url><loc>' + escape(new URL('/phantom/', origin).href) + '</loc></url><url><loc>' + escape(new URL('/guestbook/', origin).href) + '</loc></url><url><loc>' + escape(new URL('/eras/', origin).href) + '</loc></url>'
+await output('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' + escape(origin.href) + '</loc></url><url><loc>' + escape(new URL('/photos/', origin).href) + '</loc></url><url><loc>' + escape(new URL('/phantom/', origin).href) + '</loc></url><url><loc>' + escape(new URL('/guestbook/', origin).href) + '</loc></url><url><loc>' + escape(new URL('/eras/', origin).href) + '</loc></url><url><loc>' + escape(new URL(valleyPage.route, origin).href) + '</loc></url>'
   + generated.map(photo => '<url><loc>' + escape(new URL('/photos/' + photo.id + '/', origin).href) + '</loc></url>').join('') + '</urlset>\n');
 await output('CNAME', origin.hostname + '\n');
 await output('.nojekyll', '');
@@ -560,4 +566,5 @@ for (const name of await readdir(cache)) if (!usedCache.has(name)) await rm(path
 
 const report = { originalBytes, displayImageBytes: imageBytes, photoCount: generated.length, photos: generated.map(({ id, source, originalSha256, large, versions }) => ({ id, source, originalSha256, large, versions })) };
 await writeFile(path.join(root, '.cache/build-report.json'), JSON.stringify(report, null, 2) + '\n');
+console.log('The Valley: year ' + valleyPage.year + '.');
 console.log('Built ' + generated.length + ' photographs. Display images: ' + (imageBytes / 1048576).toFixed(2) + ' MiB; masters: ' + (originalBytes / 1048576).toFixed(2) + ' MiB.');

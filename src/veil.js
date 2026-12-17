@@ -108,6 +108,30 @@
       }
     },
 
+    // Dusk over a valley: ridge after ridge rises from the foot of the window, each nearer and darker than the last,
+    // and night comes down over them. Arriving, the hills sink away and open onto the page.
+    ridges: {
+      time: [900, 1060],
+      draw(c, w, h, p) {
+        // Far ridges stand highest and palest, in the haze; each nearer one lower, darker, and rougher. A ridge is a
+        // line of straight runs between peaks and saddles, like the mountain's own low facets.
+        const layers = 5, hash = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
+        for (let i = 0; i < layers; i++) {
+          const rise = easeInOut(clamp(p * 1.45 - i * .11));
+          if (rise <= 0) continue;
+          const top = h * (.16 + .15 * i), amp = h * (.06 + .035 * i), runs = 7 + i * 2;
+          const base = h + amp * 1.2 + (top - h - amp * 1.2) * rise;
+          c.beginPath();
+          c.moveTo(-2, h + 2);
+          for (let k = 0; k <= runs; k++) c.lineTo(k / runs * w + (k && k < runs ? (hash(i, k + 9) - .5) * w / runs * .6 : 0), base - amp * (k % 2 ? .55 + .45 * hash(i, k) : .1 + .3 * hash(i, k)));
+          c.lineTo(w + 2, h + 2);
+          c.closePath();
+          c.fillStyle = rgb(mix([74, 86, 106], [7, 9, 13], i / (layers - 1)));
+          c.fill();
+        }
+      }
+    },
+
     // The page dissolves into points of light that swell and go dark, outward from where it was touched.
     points: {
       time: [780, 920],

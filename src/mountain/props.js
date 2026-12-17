@@ -1,4 +1,5 @@
 import { hexToLinear, random, TAU, add, sub, scale, normalize, cross } from './math.js';
+import { VALLEY } from './valley.js';
 
 // Small hand-built pieces for each camp: a tent and a pennant on a pole everywhere, plus one scene that says what
 // the camp is about (camp.model). Colours are stored as sqrt(linear) bytes, like the terrain; the alpha byte marks
@@ -94,8 +95,8 @@ export function buildProps(surface, camps, extra = null) {
       // The post stands on the side of the tent the trail leaves from, so its board points away from the flagpole.
       const side = Math.sign(toward[0] * along[0] + toward[2] * along[2]) || 1, post = at(.12, side * .46, -.03);
       frustum(post, add(post, [0, .52, 0]), .017, .015, 4, COLORS.woodDark, 0, TAU / 8);
-      // Two boards on the same side of the post, a quarter turn apart: one up the trail, one along the valley.
-      const aside = normalize(add(scale(toward, -.3), scale(out, .95)));
+      // Two boards on the same side of the post: one up the trail, one down the river to the Valley (valley.js).
+      const aside = normalize([VALLEY.x - post[0], 0, VALLEY.z - post[2]]);
       [[toward, .45], [aside, .37]].forEach(([direction, y], i) => {
         const start = add(add(post, [0, y, 0]), scale(direction, .012)), end = add(start, scale(direction, .14));
         box(add(start, scale(direction, .07)), direction, .14, .045, .014, COLORS.wood, COLORS.woodDark);

@@ -98,7 +98,7 @@ h1, h2, p { margin: 0; }
 .camp-digest .camp-links { margin: .45rem 0 0; }
 .mountain-card-extra .camp-links, .mountain-card-extra .camp-digest { margin: 1.3rem 0 0; max-width: 30em; }
 .mountain-card-extra .camp-digest .camp-links { margin-top: .45rem; }
-/* The trailhead's route board: number, name and height in columns, the summit at the bottom, then the two off the trail. */
+/* The trailhead's route board: number, name and height in columns, the summit at the bottom, then the places off the trail. */
 .camp-board { display: grid; grid-template-columns: auto 1fr auto; gap: .3rem 1rem; max-width: 22em; }
 .camp-board li, .camp-board a { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: baseline; }
 .board-mark { font: .7rem/1.9 var(--mono); letter-spacing: .08em; color: var(--lantern); text-align: right; }
@@ -201,12 +201,19 @@ h1, h2, p { margin: 0; }
 .js:not(.mountain-static) .camp-title { font: .7rem/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--mist); opacity: 0; transform: translateX(6px); transition: opacity .3s, transform .3s; text-shadow: 0 0 3px #050816b3, 0 1px 14px #050816e6; }
 .js:not(.mountain-static) .mountain-route a:hover .camp-title, .js:not(.mountain-static) .mountain-route a:focus-visible .camp-title, .js:not(.mountain-static) [aria-current] .camp-title { opacity: 1; transform: none; }
 .js:not(.mountain-static) [aria-current] .camp-title { color: var(--paper); }
-/* The two chapters off the trail sit apart from its line: a crescent above the summit, a crystal below the trailhead,
-   each joined to the line by a few dots, as a path that is there but not marked. */
+/* The chapters off the trail sit apart from its line: a crescent above the summit, a crystal below the trailhead, and
+   lower still a short bar for the valley down the river, each joined to the line by a few dots, as a path that is
+   there but not marked. */
 .js:not(.mountain-static) .mountain-beyond { display: contents; }
 .js:not(.mountain-static) .mountain-beyond li { position: relative; }
 .js:not(.mountain-static) .beyond-above { order: -1; }
 .js:not(.mountain-static) .beyond-below { order: 1; }
+/* The Valley, down the river: below the Heart, a short level stroke like a reach of water. */
+.js:not(.mountain-static) .beyond-down { order: 2; }
+.js:not(.mountain-static) .beyond-down::before { bottom: calc(100% + .38rem); }
+.js:not(.mountain-static) .beyond-down .camp-number::after { width: 11px; height: 3px; border-radius: 2px; }
+.js:not(.mountain-static) .beyond-down [aria-current] .camp-number::after { width: 13px; height: 4px; }
+.js:not(.mountain-static) .beyond-down.is-called .camp-number::after { background: var(--lantern); border-color: var(--lantern); }
 .js:not(.mountain-static) .mountain-beyond li::before { content: ""; position: absolute; right: .5rem; width: 1px; height: 1.15rem; background: repeating-linear-gradient(var(--faint) 0 2px, transparent 2px 5px); }
 .js:not(.mountain-static) .beyond-above::before { top: calc(100% + .38rem); }
 .js:not(.mountain-static) .beyond-below::before { bottom: calc(100% + .38rem); }
