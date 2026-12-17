@@ -234,15 +234,17 @@ export function buildProps(surface, camps, extra = null) {
       light(add(lamp, [0, .03, 0]), [1, .62, .3], .12, .15);
     }
     if (camp.model === 'summit') {
-      // The summit register: a pale cairn with a tin box, its lid open and lit from inside.
-      let y = at(.15, .1)[1] - .015;
-      const [cx, cz] = offset(.15, .1);
+      // The summit is a point, with no ground beside it to set anything down on (a register set a hand's breadth
+      // off stood half in the air over a face steeper than 60 degrees). So the pole is wedged in a pale cairn built
+      // round the point itself, sunk over it like a collar, and the register, a tin box with its lid open and lit
+      // from inside, is fixed to the pole above the stones, on the side the view is from.
+      let y = foot[1] - .12;
       for (let i = 0; i < 3; i++) {
-        const s = .075 * (1 - i * .2), h = s * .55, spin = next() * TAU;
-        frustum([cx, y, cz], [cx, y + h, cz], s, s * .55, 5, [COLORS.stoneLight, COLORS.stone, COLORS.stoneLight][i], 0, spin);
+        const s = .105 * (1 - i * .22), h = .085 * (1 - i * .15), spin = next() * TAU;
+        frustum([foot[0], y, foot[2]], [foot[0], y + h, foot[2]], s, s * .62, 5, [COLORS.stoneLight, COLORS.stone, COLORS.stoneLight][i], 0, spin);
         y += h * .9;
       }
-      const tin = [cx, y, cz];
+      const tin = add(foot, add(scale(out, .04), [0, y - foot[1] + .05, 0]));
       box(tin, along, .085, .045, .06, COLORS.metal, COLORS.metalDark);
       box(add(tin, [0, .044, 0]), along, .07, .002, .045, COLORS.lamp, COLORS.lamp, .9);
       const hinge = add(tin, add(scale(out, -.03), [0, .045, 0]));
@@ -261,12 +263,12 @@ export function buildProps(surface, camps, extra = null) {
         push([p0, p1, tip], PENNANTS[k % PENNANTS.length], 0, cloth);
       }
       // Strata's flags: small flags on thin poles in two loose rings on the summit's slopes, the first planted at the
-      // front (towards the view), then out to both sides and round the back, clear of the register (at about 40°) and
-      // of the pennants' string (about -35°). Flag k carries the number 101 + k (aFlag.y): the renderer shows one per
+      // front (towards the view), then out to both sides and round the back, clear of the pennants' string (about
+      // -35°). Flag k carries the number 101 + k (aFlag.y): the renderer shows one per
       // flag planted and paints its cloth in the planter's colour (propVertex, uStrata); its pole goes with it.
       const planted = [-5, 20, 62, -66, 82, -86, 102, -106, 122, -126, 142, 162];
       for (let k = 0; k < MAX_STRATA; k++) {
-        const turn = planted[k] * Math.PI / 180, reach = k % 2 ? .3 : .22;
+        const turn = planted[k] * Math.PI / 180, reach = k % 2 ? .48 : .36;
         const [x, z] = offset(Math.cos(turn) * reach, Math.sin(turn) * reach), foot = ground(x, z, -.02), tip = add(foot, [0, .21, 0]);
         const code = 2 * (101 + k), pole = () => [0, code, 0, 0];
         for (const d of [[.005, 0, 0], [0, 0, .005]]) push([sub(foot, d), add(foot, d), add(tip, d), sub(foot, d), add(tip, d), sub(tip, d)], COLORS.pole, 0, pole);

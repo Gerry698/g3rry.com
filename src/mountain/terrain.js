@@ -110,14 +110,6 @@ export function createTerrain(seed = 11) {
     for (const ledge of ledges) {
       const dx = x - ledge.x, dz = z - ledge.z;
       if (dx * dx + dz * dz > ledge.r * ledge.r) continue;
-      if (ledge.summit) {
-        // The summit comes to a point with nowhere on it to stand (the register sat on a face steeper than 60
-        // degrees, half of it in the air): the point is cut off, leaving a small uneven top, a little tilted, whose
-        // edge runs out into the faces below it. Cut, not built up: a top as high as the point bulges like a thumb.
-        const a = Math.atan2(dz, dx), d = Math.hypot(dx, dz) / (ledge.r * (1 + .14 * Math.sin(3 * a + 1.3) + .07 * Math.sin(5 * a + .4)));
-        if (d < 1) h = lerp(h, ledge.y + dx * .06 - dz * .04 + detail(x * 1.9, z * 1.9) * .035 * Math.min(1, d * 2.5), smoothstep(1, .5, d));
-        continue;
-      }
       // A shelf on a mountainside, not a table set into it: long along the slope and narrow across it (so the rock
       // behind is cut and the lip in front built out as little as may be), its outline uneven, and its ground still
       // falling a little towards the lip and rolling a little, as ground does. A camp's scene (props.js) stands
@@ -151,8 +143,6 @@ export function createTerrain(seed = 11) {
   return { base, height, radiusAt, slope, water, get ledges() { return ledges; }, setLedges(list) { ledges = list; } };
 }
 
-// How much of the summit's point is cut off for its top (createTerrain, height).
-const SUMMIT_CUT = .42;
 // Camps spiral upward, one revolution from trailhead to the last camp below the summit.
 export function placeCamps(terrain, count, startAngle = 1.95) {
   let summit = { x: 0, z: 0, y: -1 };
@@ -177,8 +167,9 @@ export function placeCamps(terrain, count, startAngle = 1.95) {
     }
     camps.push({ x: best.x, z: best.z, y: terrain.base(best.x, best.z), angle: best.angle, r: Math.hypot(best.x, best.z) });
   }
-  camps.push({ x: summit.x, z: summit.z, y: summit.y - SUMMIT_CUT, angle: startAngle + (count - 1) * step, r: Math.hypot(summit.x, summit.z), summit: true });
-  terrain.setLedges(camps.map(camp => camp.summit ? { x: camp.x, z: camp.z, y: camp.y, r: .58, summit: true } : { x: camp.x, z: camp.z, y: camp.y + .02, r: 1.25 }));
+  camps.push({ x: summit.x, z: summit.z, y: summit.y, angle: startAngle + (count - 1) * step, r: Math.hypot(summit.x, summit.z), summit: true });
+  // The summit has no ledge: it is a point, and stays one (what stands on it is fixed to the pole: props.js).
+  terrain.setLedges(camps.filter(camp => !camp.summit).map(camp => ({ x: camp.x, z: camp.z, y: camp.y + .02, r: 1.25 })));
   for (const camp of camps) camp.y = terrain.height(camp.x, camp.z);
   return camps;
 }
@@ -525,7 +516,12 @@ export function scatterClouds(terrain, quality, seed = 17) {
   return new Float32Array(out);
 }
 
-// Camps sit on the drawn surface (the summit too: its flag stands in the middle of its top).
-export function snapCamps(camps, surface) {
-  for (const camp of camps) camp.y = surface(camp.x, camp.z);
+// Camps sit on the drawn surface; the summit flag goes on the highest point the mesh actually has,
+// which can be a little off the analytic summit.
+export function snapCamps(camps, mesh, surface) {
+  const { px, py, pz } = mesh.grid, summit = camps.at(-1);
+  let best = -1;
+  for (let k = 0; k < px.length; k++) if (Math.hypot(px[k] - summit.x, pz[k] - summit.z) < 2 && (best < 0 || py[k] > py[best])) best = k;
+  if (best >= 0) Object.assign(summit, { x: px[best], y: py[best], z: pz[best], r: Math.hypot(px[best], pz[best]) });
+  for (const camp of camps) if (!camp.summit) camp.y = surface(camp.x, camp.z);
 }

@@ -12,7 +12,7 @@ export function buildScene({ tier, camps: details, beyond = {} }) {
   const camps = placeCamps(terrain, details.length).map((camp, i) => ({ ...camp, ...details[i] }));
   const mesh = buildTerrainMesh(terrain, quality);
   const surface = meshSurface(mesh, terrain);
-  snapCamps(camps, surface);
+  snapCamps(camps, mesh, surface);
   // The sampling grid stays behind; the page needs the ledges so its own copy of the terrain matches for the camera.
   const { grid, ...drawn } = mesh;
   // The trail and everything standing on the ground keep out of the water (water.js).

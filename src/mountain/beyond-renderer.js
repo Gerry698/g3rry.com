@@ -98,7 +98,7 @@ export function createBeyond(gl, scene, quality, glow) {
   // A line of stars from the summit's flag out to the moon, bowed like a thrown rope: the way the lens goes. From the
   // far side, looking back, it runs from home up towards the moon's edge. Every seventh is a brighter one, so it
   // reads as a constellation rather than a dotted rule.
-  const STARS = 56, stars = sprites(STARS), way = [], lamps = sprites(2);
+  const STARS = 56, stars = sprites(STARS), way = [];
   function layWay() {
     // It ends over the far side, where the lens comes to rest, to the left of the view back; on the way it rises well
     // clear of the moon's edge, so from there it is an arc across the sky from home.
@@ -173,11 +173,7 @@ export function createBeyond(gl, scene, quality, glow) {
     const power = smoothstep(.44, .72, state.space);
     if (power < .01) return;
     const { center, radius, summit: lamp } = away.home;
-    drawOrb('home', common, { uOrb: [...center, radius], uOrbTurn: turned([0, 1, 0], frame.beyond?.calm ? 0 : frame.time * .01), uOrbLight: away.light, uOrbPower: [power, power], uOrbSoft: 1 });
-    const beat = frame.beyond?.calm ? 1 : 1 + .25 * Math.sin(frame.time * 1.7);
-    lamps.data.set([...lamp, radius * .34, ...lamp, radius * .34]);
-    lamps.colors.set([.9 * power * beat, .54 * power * beat, .23 * power * beat, 0, 0, 0, 0, 0]);
-    drawSprites(lamps, common);
+    drawOrb('home', common, { uOrb: [...center, radius], uOrbTurn: turned([0, 1, 0], frame.beyond?.calm ? 0 : frame.time * .01), uOrbLight: away.light, uOrbPower: [power, power], uOrbSoft: 1, uOrbLamp: [...normalize(sub(lamp, center)), 1] });
   }
 
   // The stars of the way light one after another as the lens leaves the summit, gold at the flag and pale at the moon.
