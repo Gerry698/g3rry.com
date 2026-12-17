@@ -116,23 +116,18 @@ export function createBeyond(gl, scene, quality, glow) {
 
   // Where the moon is in this frame. On the mountain it is far off where the hour puts it. Leaving for it (sky from 0
   // to 1) it becomes the place the lens is flying to and grows to its own size on the way. If the flight goes to a moon
-  // of its own (beyond.stay going to 0 fades the hour's, out of the lens's sight), that one starts under the horizon
-  // ahead and rises over it as the lens climbs (beyond.rise); it never fades in.
+  // of its own (beyond.stay going to 0 changes the hour's for it, both out of the lens's sight), that one stands high
+  // ahead, where the lens finds it as it tips up.
   function moonState(frame) {
     const p = frame.palette, b = frame.beyond || {}, space = clamp(b.sky || 0, 0, 1), come = easeInOut(space), stay = b.stay ?? 1, own = stay <= .5;
-    const ahead = add(top, scale(risen(away.toward, b.rise ?? 1), MOON.distance)), far = own ? ahead : mix3(ahead, add(top, scale(p.moonDir, MOON.distance)), p.moon);
+    const ahead = add(top, scale(away.toward, MOON.distance)), far = own ? ahead : mix3(ahead, add(top, scale(p.moonDir, MOON.distance)), p.moon);
     // It takes its place early, while it is still small, so the lens can keep it in the middle of the frame all the
     // way; it grows over the whole flight.
-    const center = mix3(far, away.center, smoothstep(0, .3, space)), radius = lerp(MOON.radius, away.radius, come * come);
+    // (Coming home it is back in the sky, small again, as soon as the lens has turned its back on it: near.)
+    const near = clamp(b.near ?? space, 0, 1), grown = easeInOut(near);
+    const center = mix3(far, away.center, smoothstep(0, .3, near)), radius = lerp(MOON.radius, away.radius, grown * grown);
     const toMoon = sub(center, frame.eye), distance = length(toMoon), dir = scale(toMoon, 1 / distance);
     return { center, radius, dir, size: Math.asin(Math.min(1, radius / distance)), come, space, fade: Math.abs(stay * 2 - 1), own, phase: b.phase ?? come };
-  }
-  // A direction lowered to just under the horizon (rise 0) or left where it is (rise 1), on the same bearing.
-  const UNDER = -4 * Math.PI / 180;
-  function risen(direction, rise) {
-    if (rise >= 1) return direction;
-    const flat = normalize([direction[0], 0, direction[2]]), e = lerp(UNDER, Math.asin(clamp(direction[1], -1, 1)), easeInOut(clamp(rise, 0, 1)));
-    return [flat[0] * Math.cos(e), Math.sin(e), flat[2] * Math.cos(e)];
   }
 
   // A turn about an axis, as the world-to-body matrix the shaders want (column-major).
@@ -152,8 +147,7 @@ export function createBeyond(gl, scene, quality, glow) {
   // After the opaque scene and before the clouds, which pass in front of it. veil: how much of it the valley's sky
   // hides when the lens is under the cloud deck (0 none).
   function drawMoon(frame, common, state, veil = 0) {
-    // The moon the hour has in the sky; or the flight's own, as bright as the night's and, by day, a pale one coming up
-    // over the horizon (so it is there to rise, not faded in).
+    // The moon the hour has in the sky; or the flight's own, as bright as the night's and, by day, a pale one.
     const p = frame.palette, sky = p.moon * (1 - veil);
     const power = Math.max((state.own ? Math.max(sky, .55) : sky) * state.fade, smoothstep(.02, .3, state.space));
     if (power < .01) return;
@@ -190,8 +184,9 @@ export function createBeyond(gl, scene, quality, glow) {
 
   // The stars of the way light one after another as the lens leaves the summit, gold at the flag and pale at the moon.
   function drawWay(frame, common) {
-    const come = frame.beyond?.sky || 0, call = frame.beyond?.skyCall || 0;
-    if (come < .01 && call < .01) return;
+    // (Once the chart of the notes is out, the way has been gone: it stands back and leaves the sky to the chart.)
+    const come = frame.beyond?.sky || 0, call = frame.beyond?.skyCall || 0, gone = 1 - (frame.beyond?.charted || 0);
+    if ((come < .01 && call < .01) || gone < .01) return;
     for (let i = 0; i < STARS; i++) {
       const t = i / (STARS - 1), bright = i % 7 === 3;
       // Called (a nudge at the summit), only the first few show, as a hint of where it goes.
@@ -199,7 +194,7 @@ export function createBeyond(gl, scene, quality, glow) {
       const twinkle = frame.beyond?.calm ? 1 : .8 + .2 * Math.sin(frame.time * (1.3 + (i % 5) * .4) + i * 2.1);
       // Seen from the moon the first of them would lie across home's own disc: those are left to the summit's lantern.
       const clear = come > .5 && length(sub(way[i], away.home.center)) < away.home.radius * 1.35 ? 0 : 1;
-      const tone = mix3([1, .6, .26], [.75, .85, 1], smoothstep(.05, .5, t)), power = lit * twinkle * clear * (bright ? 3.4 : 1.25);
+      const tone = mix3([1, .6, .26], [.75, .85, 1], smoothstep(.05, .5, t)), power = lit * twinkle * clear * gone * (bright ? 3.4 : 1.25);
       // Sized by how far off they are, so they look the same from the summit (points by the flag, not lamps in the
       // lens) as from the moon, where every seventh stands out.
       stars.data.set([...way[i], length(sub(way[i], frame.eye)) * (bright ? .0075 : .0034)], i * 4);

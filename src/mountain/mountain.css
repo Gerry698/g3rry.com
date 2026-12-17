@@ -120,11 +120,13 @@ h1, h2, p { margin: 0; }
 .mountain-chart { display: none; }
 .js:not(.mountain-static) .mountain-chart {
   display: block; position: absolute; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; z-index: 1; pointer-events: none;
-  opacity: 0; visibility: hidden; transition: opacity .35s, visibility 0s .35s;
+  opacity: 0; visibility: hidden;
 }
-.js:not(.mountain-static) .mountain-chart.is-shown { opacity: 1; visibility: visible; transition: opacity 1.6s ease .5s, visibility 0s; }
+/* Out with the sky as the lens comes round to rest (starmap.js sets how far); its stars can be chosen once it rests. */
+.js:not(.mountain-static) .mountain-chart.is-out { visibility: visible; }
+.mountain-chart:not(.is-shown) .chart-star { pointer-events: none; }
 .mountain-chart svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.chart-lines line { stroke: #efe2c4; stroke-opacity: .26; stroke-width: .8; transition: stroke-opacity .3s, stroke .3s; }
+.chart-lines line { stroke: #efe2c4; stroke-opacity: .34; stroke-width: .9; transition: stroke-opacity .3s, stroke .3s; }
 .chart-lines line.is-lit { stroke: var(--lantern); stroke-opacity: .85; }
 .has-named .chart-lines line:not(.is-lit) { stroke-opacity: .08; }
 .chart-star { pointer-events: auto; cursor: pointer; outline: none; }

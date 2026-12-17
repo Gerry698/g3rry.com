@@ -89,7 +89,7 @@ export function createStarmap(chart, { after, open, home = 'https://notes.g3rry.
 
   after.after(nav);
 
-  let shown = false, layout = null, basis = null;
+  let shown = false, visible = false, opacity = -1, layout = null, basis = null;
   return {
     // rest: the lens's resting pose out there ({ eye, target }), whose view the chart is laid against.
     place(rest, nextLayout, fov, aspect) {
@@ -103,14 +103,18 @@ export function createStarmap(chart, { after, open, home = 'https://notes.g3rry.
         star.dir = normalize(add(forward, add(scale(right, (sx * 2 - 1) * wide), scale(up, (1 - sy * 2) * tall))));
       }
     },
-    // Each frame: where the stars fall for this lens, and whether the chart is out (at rest at Moonward).
-    update(viewProj, eye, box, show) {
+    // Each frame: where the stars fall for this lens, how far out the chart is (power, 0 to 1: it comes and goes with
+    // the flight, turning into view with the sky), and whether its stars can be chosen (at rest at Moonward).
+    update(viewProj, eye, box, power, show) {
       if (show !== shown) {
         shown = show;
         nav.classList.toggle('is-shown', show);
         if (!show && named) name(null);
       }
-      if (!show || !stars[0].dir) return;
+      const out = power > .005;
+      if (out !== visible) { visible = out; nav.classList.toggle('is-out', out); }
+      if (out && Math.abs(power - opacity) > .004) { opacity = power; nav.style.opacity = power.toFixed(3); }
+      if (!out || !stars[0].dir) return;
       for (const star of stars) {
         const p = transform(viewProj, add(eye, scale(star.dir, 100)));
         star.seen = p[3] > 0 && Math.abs(p[0]) < 1.05 && Math.abs(p[1]) < 1.05;
