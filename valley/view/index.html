@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>山下的谷</title>
+  <link rel="stylesheet" href="view.css">
+</head>
+<body>
+  <canvas id="scene" aria-label="山谷"></canvas>
+  <div id="labels" aria-hidden="true"></div>
+
+  <header class="title">
+    <p class="eyebrow">山下的谷<a class="up" id="to-mountain" href="/#valley">回到山上 ↑</a></p>
+    <h1 id="village">—</h1>
+    <p class="year"><span id="year">第 0 年</span><span id="count"></span></p>
+  </header>
+
+  <nav class="tools" aria-label="视图">
+    <button type="button" id="view-home">斜视</button>
+    <button type="button" id="view-top">俯视</button>
+    <button type="button" id="view-mountain">望山</button>
+    <button type="button" id="toggle-names" aria-pressed="true">地名</button>
+    <button type="button" id="toggle-annals" aria-pressed="true">年鉴</button>
+    <button type="button" id="toggle-ledger" aria-pressed="false">数据</button>
+  </nav>
+
+  <section class="ledger off" id="ledger" aria-label="谷中数据">
+    <header class="ledger-bar">
+      <h2>谷中数据</h2>
+      <button type="button" class="ledger-close" aria-label="收起">×</button>
+    </header>
+    <nav class="ledger-tabs" aria-label="数据分类"></nav>
+    <div class="ledger-body"></div>
+  </section>
+
+  <aside class="annals" id="annals-panel">
+    <h2>年鉴</h2>
+    <ol id="annals"></ol>
+  </aside>
+
+  <footer class="time">
+    <div class="run">
+      <button type="button" id="play" aria-label="播放">▶</button>
+      <button type="button" id="speed" aria-label="播放速度">中速</button>
+    </div>
+    <div class="track">
+      <div id="marks" aria-hidden="true"></div>
+      <input type="range" id="slider" min="0" max="0" value="0" step="any" aria-label="年份">
+    </div>
+    <p class="legend"><span class="k flood">大水</span><span class="k famine">饥荒</span><span class="k fire">大火</span><span class="k sickness">疫病</span><span class="k cutoff">河改道</span><span class="k blight">薯病</span></p>
+  </footer>
+
+  <p id="notice" hidden></p>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

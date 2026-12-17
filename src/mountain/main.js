@@ -4,7 +4,8 @@ import { MAX_PENNANTS, MAX_STRATA } from './props.js';
 import { createRenderer, warmUp } from './renderer.js';
 import { PALETTES } from './palettes.js';
 import { perspective, lookAt, multiply, invert, transform, clamp, lerp, easeInOut, smoothstep, mix3, sub, normalize, dot, random, TAU } from './math.js';
-import { eyeOf, idlePose, stationPose, valleyPose, orbitPose, orbitOf, ORBIT, sway, travelTime, interpolate, clampToGround, spacePose, planFlight, SPACE, heartPose, enterHeart, doorPoses, diveIn, diveOut, FOV } from './camera.js';
+import { VALLEY as VALLEY_PLACE } from './valley.js';
+import { eyeOf, idlePose, stationPose, valleyPose, downstreamPose, orbitPose, orbitOf, ORBIT, sway, travelTime, interpolate, clampToGround, spacePose, planFlight, SPACE, heartPose, enterHeart, doorPoses, diveIn, diveOut, FOV } from './camera.js';
 import { conditions, skyPalette, createStorm } from './weather.js';
 import { createSkyMenu, panel } from './sky-menu.js';
 import { createGlobe } from './globe.js';
@@ -57,7 +58,7 @@ const MOON_KM = 384400, altitudeUnit = document.querySelector('#mountain-altitud
 // The colours a Strata flag can be (the same as on the Strata page), as sRGB.
 const STRATA_COLOURS = Object.fromEntries(Object.entries({ red: '#d2513f', orange: '#e08a3c', yellow: '#e6c45a', green: '#5f9a62', blue: '#4f7fc2', white: '#eee9df' })
   .map(([name, hex]) => [name, [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)]));
-const VEILS = { photography: 'iris', phantom: 'points', survey: 'reticle', hut: 'page', mailboxes: 'envelope', summit: 'tent', trailhead: 'tent', below: 'geode', above: 'eclipse' };
+const VEILS = { photography: 'iris', phantom: 'points', survey: 'reticle', hut: 'page', mailboxes: 'envelope', summit: 'tent', trailhead: 'tent', below: 'geode', above: 'eclipse', down: 'ridges' };
 // Sound is off until the visitor turns it on; the choice and the music are remembered (audio.js). The recordings'
 // addresses come with the page (the build hashes them).
 const sound = createAudio({ sounds: (() => { try { return JSON.parse(document.querySelector('#mountain-sound')?.dataset.sounds || '{}'); } catch { return {}; } })() });
@@ -227,11 +228,15 @@ async function start() {
     .then(data => plantFlags(Array.isArray(data.flags) ? data.flags : [])).catch(() => {});
 
   // Stops, in the order the wheel walks them: the Heart (below the trail), the opening orbit, the camps from the
-  // trailhead to the summit, then Moonward (past it). The two off the trail exist only if the page lists them.
+  // trailhead to the summit, then Moonward (past it). The places off the trail (the Heart, Moonward, the Valley down
+  // the river) exist only if the page lists them.
   const IDLE = -1, BELOW = scene.chamber && scene.cave ? -2 : NaN, ABOVE = scene.above ? items.length : NaN;
   const lowest = BELOW === -2 ? BELOW : IDLE, highest = ABOVE === items.length ? ABOVE : items.length - 1;
   // The sky menu's station below the clouds: a place like a camp, but not one the wheel walks to.
   const VALLEY = -3;
+  // Down the river to the Valley (valley.js), if the page lists it: a chapter off the trail that the wheel does not
+  // walk to either; the route board, its marker and a #link go there.
+  const DOWN = beyondItems.down ? -4 : NaN;
   const isCamp = index => index >= 0 && index < items.length;
   const record = (item, more) => {
     const link = item.querySelector('a');
@@ -245,6 +250,7 @@ async function start() {
   const chapters = new Map();
   if (BELOW === -2) chapters.set(BELOW, record(beyondItems.below, { model: 'below' }));
   if (ABOVE === items.length) chapters.set(ABOVE, record(beyondItems.above, { model: 'above' }));
+  if (DOWN === -4) chapters.set(DOWN, record(beyondItems.down, { model: 'down' }));
   const stop = index => isCamp(index) ? data[index] : chapters.get(index) || null;
   const stops = [...data.map((entry, index) => [index, entry]), ...chapters];
   // Moonward's sky can hold the notes as a chart of stars (starmap.js); choosing one turns the page to it.
@@ -266,14 +272,17 @@ async function start() {
   // How far up the trail a stop counts as (lit dots, the climber, the valley's weather): the Heart as the opening
   // view, Moonward as the summit.
   const progressOf = index => index === ABOVE ? items.length - 1 : isCamp(index) ? index : -1;
-  const name = index => index === BELOW ? 'heart' : index === ABOVE ? 'moonward' : index === VALLEY ? 'valley' : isCamp(index) ? 'camp' : 'idle';
+  const name = index => index === BELOW ? 'heart' : index === ABOVE ? 'moonward' : index === VALLEY ? 'valley' : index === DOWN ? 'downstream' : isCamp(index) ? 'camp' : 'idle';
+  // How far the Valley lies from the summit, for its card and the route board.
+  const downKm = Math.round(Math.hypot(VALLEY_PLACE.x, VALLEY_PLACE.z) * 340 / 1000) + ' km';
 
   let layout = innerWidth >= innerHeight * .9 ? 'side' : 'stack';
   const summit = camps.at(-1), door = scene.cave ? doorPoses(scene.cave) : null;
-  let stations, valley;
+  let stations, valley, downstream;
   const frameStations = () => {
     stations = camps.map((camp, i) => stationPose(camp, summit, i / Math.max(1, camps.length - 2), terrain, layout, camps.filter(other => other !== camp && !other.summit)));
     valley = valleyPose(layout);
+    downstream = downstreamPose(layout, terrain, VALLEY_PLACE);
   };
   frameStations();
   // One clock lights the whole mountain (weather.js, skyPalette): the hour, and how thin the air is at this height,
@@ -288,6 +297,7 @@ async function start() {
   const poseAt = (index, time) => index === BELOW ? heartPose(HEART.at, HEART.orbit, still(time), pointer, layout)
     : index === ABOVE ? spacePose(renderer.beyond.away, still(time), pointer, layout)
     : index === VALLEY ? sway(valley, still(time), pointer)
+    : index === DOWN ? sway(downstream, still(time), pointer)
     : index === IDLE ? idlePose(reduced.matches ? 0 : time - lag) : sway(stations[index], still(time), pointer);
 
   // inside: the lens is in the chamber of the Heart. sky: how near the moon has come (1 at Moonward).
@@ -305,7 +315,7 @@ async function start() {
 
   const heading = () => state.travel ? state.travel.to : state.index;
   function go(index) {
-    if (index !== VALLEY) index = clamp(index, lowest, highest);
+    if (index !== VALLEY && index !== DOWN) index = clamp(index, lowest, highest);
     // The passage through the rock, in or out of the Heart, is not interrupted; nor is the flight to the moon or back.
     if (!Number.isFinite(index) || state.travel?.through || state.travel?.space) return;
     // Between the Heart and the moon the way leads through the open air: out to the opening view first, then on.
@@ -370,6 +380,8 @@ async function start() {
     const at = heading(), next = at + direction;
     // From the valley, under the sky menu, a step up the page leaves for the opening view.
     if (at === VALLEY) { if (direction > 0) go(IDLE); return; }
+    // Down the river, a step on climbs back to the trailhead, a step back to the opening view.
+    if (at === DOWN) { go(direction > 0 ? 0 : IDLE); return; }
     if (!(next >= lowest && next <= highest)) return;
     if (next === ABOVE || next === BELOW) {
       if (state.travel) return;
@@ -568,6 +580,12 @@ async function start() {
   function enter(index, href, event) {
     const origin = event && event.clientX ? [event.clientX / innerWidth, event.clientY / innerHeight] : [.5, .5];
     const effect = VEILS[stop(index)?.model] || 'tent';
+    // The Valley keeps the mountain's hour: one set by hand in the sky menu goes down the river with the visitor.
+    if (index === DOWN) {
+      const sky = weather.now(), url = new URL(href, location.href);
+      if (sky.manual && Number.isFinite(sky.hour)) url.searchParams.set('hour', sky.hour.toFixed(2));
+      href = url.origin === location.origin ? url.pathname + url.search + url.hash : url.href;
+    }
     if (window.g3veil) window.g3veil.leave({ effect, href, origin });
     else location.href = href;
   }
@@ -605,7 +623,7 @@ async function start() {
     carded = entry;
     if (!entry) { ui.card.classList.remove('is-visible'); return; }
     // Out at the moon the height is the moon's distance.
-    ui['card-kicker'].textContent = entry.kicker + ' · ' + (index === ABOVE ? MOON_KM.toLocaleString('en-US') + ' km' : meters(isCamp(index) ? camps[index].y : HEART.at[1]).toLocaleString('en-US') + ' m');
+    ui['card-kicker'].textContent = entry.kicker + ' · ' + (index === ABOVE ? MOON_KM.toLocaleString('en-US') + ' km' : index === DOWN ? downKm : meters(isCamp(index) ? camps[index].y : HEART.at[1]).toLocaleString('en-US') + ' m');
     ui['card-title'].textContent = entry.title;
     ui['card-text'].textContent = worded(entry.text);
     // Camps can carry more than a line of text: the Photography prints, the latest note in the summit register.
@@ -635,13 +653,13 @@ async function start() {
   function routeBoard(from) {
     const list = document.createElement('ol');
     list.className = 'camp-extra camp-links camp-board';
-    for (const [i, entry] of [...stops.filter(([i]) => isCamp(i) && i !== from), ...[BELOW, ABOVE].filter(i => chapters.has(i)).map(i => [i, chapters.get(i)])]) {
+    for (const [i, entry] of [...stops.filter(([i]) => isCamp(i) && i !== from), ...[BELOW, ABOVE, DOWN].filter(i => chapters.has(i)).map(i => [i, chapters.get(i)])]) {
       const row = document.createElement('li'), link = document.createElement('a'), mark = document.createElement('span'), title = document.createElement('span'), height = document.createElement('span');
       link.href = '#' + entry.id;
       mark.className = 'board-mark'; mark.textContent = entry.mark;
       title.className = 'link-title'; title.textContent = entry.title;
       height.className = 'link-text';
-      height.textContent = i === ABOVE ? MOON_KM.toLocaleString('en-US') + ' km' : meters(isCamp(i) ? camps[i].y : HEART.at[1]).toLocaleString('en-US') + ' m';
+      height.textContent = i === ABOVE ? MOON_KM.toLocaleString('en-US') + ' km' : i === DOWN ? downKm : meters(isCamp(i) ? camps[i].y : HEART.at[1]).toLocaleString('en-US') + ' m';
       link.append(mark, title, height);
       link.addEventListener('click', event => { if (modified(event)) return; event.preventDefault(); go(i); });
       row.append(link);
@@ -924,7 +942,8 @@ async function start() {
     ahead = lerp(ahead, moving, Math.min(1, delta * (moving ? 4 : 1.6)));
     // Clouds part along the line of sight to the camp being approached or visited (the summit from Moonward, the door
     // on the way to the Heart).
-    const sight = isCamp(at) ? [camps[at].x, camps[at].y + .2, camps[at].z] : at === ABOVE ? [summit.x, summit.y + .2, summit.z] : at === BELOW ? scene.cave.glow : null;
+    const sight = isCamp(at) ? [camps[at].x, camps[at].y + .2, camps[at].z] : at === ABOVE ? [summit.x, summit.y + .2, summit.z] : at === BELOW ? scene.cave.glow
+      : at === DOWN ? [VALLEY_PLACE.x, VALLEY_PLACE.level + .3, VALLEY_PLACE.z] : null;
     if (sight) focus = focus ? mix3(focus, sight, Math.min(1, delta * 2.5)) : sight;
     clearing = lerp(clearing, sight ? 1 : 0, Math.min(1, delta * 1.5));
     // The Phantom's points gather into the mark while its camp is visited, and shy away from a moving pointer.
@@ -994,6 +1013,7 @@ async function start() {
     };
     projected = inside ? [] : camps.map((camp, i) => onScreen([camp.x, camp.y + .25, camp.z], i, 34));
     if (!inside && BELOW === -2 && at !== BELOW) projected.push(onScreen(scene.cave.glow, BELOW, 30));
+    if (!inside && DOWN === -4 && at !== DOWN) projected.push(onScreen([VALLEY_PLACE.x, VALLEY_PLACE.level + .1, VALLEY_PLACE.z], DOWN, 26));
     if (!inside && ABOVE === items.length && at !== ABOVE && palette.moon > .5) {
       const moon = renderer.beyond.moonState({ palette, eye, beyond });
       projected.push(onScreen(moon.center, ABOVE, Math.max(26, moon.size / (fov / 2) * box[1] / 2)));
@@ -1171,8 +1191,8 @@ async function start() {
     strata(colours = []) { plantFlags(colours.map(colour => ({ colour }))); return this.settle(); },
     pointer(x, y) { pointerTarget = [x, y]; pointerSeen = performance.now(); pointerPower = 1; },
     station(i) { place(i); ahead = 0; clearing = 1; focus = null; form = i === phantomIndex ? 1 : 0; debugPose = isCamp(i) ? stations[i] : null; debugPalette = null; state.arrived = clock - 2; return this.settle(); },
-    // The chapters off the trail, at once: chapter('heart'), chapter('moonward').
-    chapter(which) { debugPose = null; debugPalette = null; place(which === 'heart' ? BELOW : ABOVE); ahead = 0; return this.settle(); },
+    // The chapters off the trail, at once: chapter('heart'), chapter('moonward'), chapter('valley').
+    chapter(which) { debugPose = null; debugPalette = null; place(which === 'heart' ? BELOW : which === 'valley' ? DOWN : ABOVE); ahead = 0; return this.settle(); },
     // Resolves once two fresh frames have been drawn, so screenshots never catch a stale pose.
     settle() { const start = frames; return new Promise(resolve => { const check = () => frames >= start + 2 ? resolve(frames) : setTimeout(check, 16); check(); }); },
     get quality() { return { tier, ...quality, samples: renderer.samples, float: renderer.float, scaleFactor }; }

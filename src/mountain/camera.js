@@ -19,6 +19,15 @@ export function valleyPose(layout) {
   return { ...pose, target: frameAside(eyeOf(pose), aim, layout) };
 }
 
+// Down the river, to the Valley (valley.js): above the bank some 12 km from the summit, under the cloud deck, looking
+// on down the river to where the valley lies, about 6 km further, its windows lit after dark.
+export function downstreamPose(layout, terrain, place) {
+  const node = terrain.water.river.find(n => Math.hypot(n.x, n.z) >= 36);
+  const eye = [node.x + node.tz * 2.5, node.w + 1.3, node.z - node.tx * 2.5];
+  const pose = { angle: Math.atan2(eye[2], eye[0]), radius: Math.hypot(eye[0], eye[2]), y: eye[1] };
+  return { ...pose, target: frameAside(eye, [place.x, place.level + .1, place.z], layout, .2, .06) };
+}
+
 // The free camera orbits a point on the summit axis: azimuth, elevation and distance, kept within reach. Low enough,
 // and far enough out, the lens is under the clouds.
 export const ORBIT = { center: 4.6, near: 10, far: 44, low: -.07, high: 1.4 };

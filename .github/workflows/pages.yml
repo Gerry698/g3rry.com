@@ -6,9 +6,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-  # Rebuild on New Year's Day so the footer year stays current without a commit.
+  # Rebuild every day just after midnight in Los Angeles (08:17 UTC is 00:17 PST, 01:17 PDT): the Valley moves on
+  # one year a day (content/valley.json), and the footer year stays current without a commit.
   schedule:
-    - cron: '17 3 1 1 *'
+    - cron: '17 8 * * *'
 
 permissions:
   contents: read

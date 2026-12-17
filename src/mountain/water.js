@@ -1,4 +1,5 @@
 import { TAU, lerp, clamp, smoothstep, random } from './math.js';
+import { VALLEY } from './valley.js';
 
 // Water at the foot of the massif: snowmelt runs down a gully on the lower slopes, leaps off a cliff into a plunge pool,
 // and leaves as a river that winds round the foot of the mountain and away across the plain to the horizon.
@@ -108,7 +109,11 @@ export function createWater(ground) {
   river.forEach((node, i) => {
     const r = Math.hypot(node.x, node.z), after = Math.max(0, node.s - mouth);
     if (i < head) { Object.assign(node, { w: pool.level, depth: pool.depth, bank: pool.wall, step: NONE, slope: 0, deep: NONE, wide: 2 }); return; }
-    const hw = .16 + .034 * r, near = smoothstep(.4, 2.2, after);
+    // Wider the further out, so it still reads at the horizon; except where it runs through the Valley (valley.js), whose
+    // own stream is some tens of metres across and whose houses stand a few hundred metres from it: there it narrows
+    // to that, so the Valley's lights stand on its banks, not on the water.
+    const through = smoothstep(VALLEY.r - 8, VALLEY.r - 4.5, r) * (1 - smoothstep(VALLEY.r + 5, VALLEY.r + 9, r));
+    const hw = lerp(.16 + .034 * r, .2, through), near = smoothstep(.4, 2.2, after);
     let low = Infinity;
     for (const o of [-1.6, -.8, 0, .8, 1.6]) low = Math.min(low, ground(node.x - node.tz * o * hw, node.z + node.tx * o * hw));
     // A short run of rapids out of the pool's mouth, then the plain. Out on the plain the river lies in a broad, shallow

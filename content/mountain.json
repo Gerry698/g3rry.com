@@ -9,7 +9,7 @@
   },
   "about": "I’m Gerry. This mountain holds what I photograph, what I’m learning, and what I build.",
   "camps": [
-    { "id": "trailhead", "kicker": "Trailhead", "title": "The route", "description": "Every camp between here and the summit, and the two places off the trail. Choose one, or scroll to climb.", "model": "trailhead", "board": true },
+    { "id": "trailhead", "kicker": "Trailhead", "title": "The route", "description": "Every camp between here and the summit, and the places off the trail. Choose one, or scroll to climb.", "model": "trailhead", "board": true },
     { "id": "photography", "kicker": "Camp II", "title": "Photography", "description": "Fleeting light, familiar strangers, and the small scenes worth keeping.", "href": "/photos/", "model": "photography" },
     { "id": "phantom", "kicker": "Camp III", "title": "The Phantom", "description": "Experiments in light, depth and place: a thousand little points that grew into a million.", "href": "/phantom/", "model": "phantom" },
     { "id": "tools", "kicker": "Camp IV", "title": "Tools", "description": "The lab’s instruments, for your own photographs. They work in your browser; nothing is uploaded.", "href": "https://tools.g3rry.com/", "model": "survey",
@@ -40,6 +40,13 @@
       "description": "Past the last flag the trail turns into stars, one for every field in my notes: the brighter, the more there is to read, and a line wherever one leads on to the next. Choose a star to open it.",
       "href": "https://notes.g3rry.com/",
       "chart": "notes"
+    },
+    "down": {
+      "id": "valley",
+      "kicker": "Down the river",
+      "title": "The Valley",
+      "description": "Where the river leaves for the plain, a village keeps its own years: each of your days is one of theirs. Its floods, harvests, houses and names are written down as they happen, in Chinese. After dark its windows show from here.",
+      "href": "/valley/"
     }
   }
 }

@@ -1,5 +1,6 @@
 import { PALETTES, blend } from './palettes.js';
 import { createTerrain } from './terrain.js';
+import { VALLEY_LIGHTS } from './valley.js';
 import { program, texture, framebuffer, vertexArray } from './gl.js';
 import { chunks } from './shaders.js';
 import { weatherShaders } from './weather-shaders.js';
@@ -250,6 +251,8 @@ function hamlets(terrain, count = 40, seed = 37) {
       out.push(lx, terrain.height(lx, lz) + .3, lz, next() * .95);
     }
   }
+  // And far down the river, the Valley's own houses (valley.js, written from the valley's data).
+  out.push(...VALLEY_LIGHTS);
   return new Float32Array(out);
 }
 // The share of windows lit at a local hour: all of them through the evening, a third in the small hours, more again
