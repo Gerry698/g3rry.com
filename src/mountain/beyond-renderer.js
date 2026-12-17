@@ -123,9 +123,7 @@ export function createBeyond(gl, scene, quality, glow) {
     const ahead = add(top, scale(away.toward, MOON.distance)), far = own ? ahead : mix3(ahead, add(top, scale(p.moonDir, MOON.distance)), p.moon);
     // It takes its place early, while it is still small, so the lens can keep it in the middle of the frame all the
     // way; it grows over the whole flight.
-    // (Coming home it is back in the sky, small again, as soon as the lens has turned its back on it: near.)
-    const near = clamp(b.near ?? space, 0, 1), grown = easeInOut(near);
-    const center = mix3(far, away.center, smoothstep(0, .3, near)), radius = lerp(MOON.radius, away.radius, grown * grown);
+    const center = mix3(far, away.center, smoothstep(0, .3, space)), radius = lerp(MOON.radius, away.radius, come * come);
     const toMoon = sub(center, frame.eye), distance = length(toMoon), dir = scale(toMoon, 1 / distance);
     return { center, radius, dir, size: Math.asin(Math.min(1, radius / distance)), come, space, fade: Math.abs(stay * 2 - 1), own, phase: b.phase ?? come };
   }

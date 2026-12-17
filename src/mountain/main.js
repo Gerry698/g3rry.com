@@ -4,7 +4,7 @@ import { MAX_PENNANTS, MAX_STRATA } from './props.js';
 import { createRenderer, warmUp } from './renderer.js';
 import { PALETTES } from './palettes.js';
 import { perspective, lookAt, multiply, invert, transform, clamp, lerp, easeInOut, smoothstep, mix3, sub, normalize, dot, random, TAU } from './math.js';
-import { eyeOf, idlePose, stationPose, valleyPose, orbitPose, orbitOf, ORBIT, sway, travelTime, interpolate, clampToGround, spacePose, planFlight, heartPose, enterHeart, doorPoses, diveIn, diveOut, FOV } from './camera.js';
+import { eyeOf, idlePose, stationPose, valleyPose, orbitPose, orbitOf, ORBIT, sway, travelTime, interpolate, clampToGround, spacePose, planFlight, SPACE, heartPose, enterHeart, doorPoses, diveIn, diveOut, FOV } from './camera.js';
 import { conditions, skyPalette, createStorm } from './weather.js';
 import { createSkyMenu, panel } from './sky-menu.js';
 import { createGlobe } from './globe.js';
@@ -292,6 +292,7 @@ async function start() {
 
   // inside: the lens is in the chamber of the Heart. sky: how near the moon has come (1 at Moonward).
   const state = { index: IDLE, travel: null, started: false, progress: -1, arrived: 0, inside: false, sky: 0, aimed: false };
+  let lens = null;  // the frame's eye and axes, for the debug API
   let hush = 0;     // how far the daylight stands back for the Phantom's mark (0 to .45; draw())
   let charted = 0;  // how far out the chart of the notes is (0 to 1; draw())
   const phantomIndex = items.findIndex(item => item.dataset.model === 'phantom');
@@ -321,13 +322,16 @@ async function start() {
     const through = index === BELOW ? 'in' : state.inside ? 'out' : null;
     const space = index === ABOVE ? 'out' : state.index === ABOVE && !state.travel ? 'back' : null;
     // The moon is a long flight; the Heart is a dive, a moment of rock, and an arrival.
-    const duration = reduced.matches ? (through || space ? 1.1 : .7) : space ? (space === 'out' ? 6.4 : 5.6) : through ? 4.4 : travelTime(from, poseAt(index, clock + 2));
+    let duration = reduced.matches ? (through || space ? 1.1 : .7) : through ? 4.4 : space ? 0 : travelTime(from, poseAt(index, clock + 2));
     // The flight to the moon is planned as it sets off: where the moon is to be (aimFrom), and the path there or back.
     let track = null;
     if (space === 'out') { const aim = aimFrom(from); renderer.beyond.aim(aim.direction); state.aimed = aim.aimed; }
     if (space && !reduced.matches) {
-      const ground = groundView(space === 'out' ? from : poseAt(index, clock + duration));
-      track = planFlight(ground, poseAt(ABOVE, space === 'out' ? clock + duration : clock), renderer.beyond.away, terrain, space === 'back');
+      // Coming home it is planned to the view as it will be on arrival, which the flight's own length decides.
+      const plan = seconds => planFlight(groundView(space === 'out' ? from : poseAt(index, clock + seconds)), renderer.beyond.away, terrain, space === 'back');
+      track = plan(8);
+      if (space === 'back') track = plan(track.duration);
+      duration = track.duration;
     }
     state.travel = { from, to: index, fromProgress: state.progress, fromSky: state.sky, start: clock, duration, progress: 0, cut: reduced.matches, through, space, track };
     state.started = true;
@@ -852,9 +856,10 @@ async function start() {
       const t = travel.progress = Math.min(1, (clock - travel.start) / travel.duration);
       const e = easeInOut(t);
       state.progress = lerp(travel.fromProgress, progressOf(travel.to), e);
-      // On the flight the world below stays in sight over the ridge and goes dark only as the lens climbs away (and
-      // comes back, flying home, only once the lens has come round behind the view it is going home to).
-      state.sky = travel.track ? (travel.space === 'out' ? smoothstep(.2, .5, t) : 1 - .5 * smoothstep(.44, .58, t) - .5 * smoothstep(.56, .76, t)) : lerp(travel.fromSky, travel.to === ABOVE ? 1 : 0, e);
+      // On the flight the sky turns to the sky out there once the lens has tipped up and the ground is out of the
+      // frame, and back, flying home (the same flight the other way), before the ground comes into it again.
+      travel.flown = travel.track ? travel.track.flown(t) : travel.space === 'out' ? t : 1 - t;
+      state.sky = travel.track ? smoothstep(SPACE[0], SPACE[1], travel.flown) : lerp(travel.fromSky, travel.to === ABOVE ? 1 : 0, e);
       if (travel.through) inside = (travel.through === 'in') === (t >= .5);
       if (travel.cut) {
         pose = t < .5 ? travel.from : poseAt(travel.to, clock);
@@ -867,7 +872,7 @@ async function start() {
         pose = t < .5 ? enterHeart(poseAt(BELOW, clock), HEART.at, 1 - t / .5) : diveOut(door, poseAt(travel.to, travel.start + travel.duration), (t - .5) / .5);
         fade *= t < .5 ? 1 - smoothstep(.3, .5, t) : smoothstep(.5, .66, t);
       } else if (travel.space) {
-        // Over the crest, up and round the moon; or back down and round the summit (camera.js, planFlight).
+        // Up, out and round the moon; or back the same way (camera.js, planFlight).
         pose = travel.track(t, poseAt(ABOVE, clock));
       } else pose = interpolate(travel.from, poseAt(travel.to, travel.start + travel.duration), t);
       if (t >= 1) arrive(travel.to);
@@ -880,7 +885,7 @@ async function start() {
     const heaven = weather.now();
     // The chart of the notes (starmap.js) belongs to the sky out at the moon: it comes out as the lens swings round to
     // rest there, turning into view with the sky, and goes as the lens leaves.
-    charted = !starmap || free || debugPose ? 0 : travel?.space === 'out' ? smoothstep(.7, .97, travel.progress) : travel?.space === 'back' ? 1 - smoothstep(0, .12, travel.progress) : state.index === ABOVE && !travel ? 1 : 0;
+    charted = !starmap || free || debugPose ? 0 : travel?.space ? smoothstep(.72, .98, travel.flown) : state.index === ABOVE && !travel ? 1 : 0;
     if (inside) palette = PALETTES.core;
     else {
       palette = skyPalette(heaven, Math.max(thinAt(state.progress), state.sky));
@@ -904,7 +909,8 @@ async function start() {
     const rush = travel?.track && !debugPose ? pose.rush || 0 : 0;
     const fov = ((inside ? FOV.inside : FOV)[aspect < 1 ? 'portrait' : 'landscape']) * (1 + .16 * rush) * Math.PI / 180;
     const projection = perspective(fov, aspect, renderer.near, renderer.far);
-    const view = lookAt(eye, pose.target);
+    const view = lookAt(eye, pose.target, pose.up);
+    lens = { eye, forward: [-view[2], -view[6], -view[10]], up: [view[1], view[5], view[9]], fov };
     const viewProj = multiply(projection, view);
     viewProjInverse = invert(viewProj);
     cameraEye = eye;
@@ -956,12 +962,12 @@ async function start() {
     // The moon in the sky stays where the hour has it, unless the flight goes to one of its own (aimFrom: the one in
     // the sky is behind the lens, or under the horizon). Then that one goes where the lens cannot see it, behind it,
     // and the flight's own takes its place high ahead while it is still over the top of the frame; coming home the
-    // two change back at the end, when the flight's own is over the frame again.
+    // two change back at the end, when the lens has lowered its eyes from the flight's own.
     // phase: how far the light on it has turned from the full moon seen from the mountain to the sun out there.
-    const flight = travel?.track ? (travel.space === 'out' ? travel.progress : 1 - travel.progress) : state.sky;
-    const own = travel?.track && !state.aimed, outward = travel?.space === 'out', gone = travel?.progress || 0;
-    const stay = !own ? 1 : outward ? 1 - smoothstep(.01, .1, gone) : smoothstep(.84, .98, gone);
-    const beyond = { inside, charted, sky: state.sky, skyCall: calls[ABOVE] || 0, coreCall: calls[BELOW] || 0, meteor: streak, calm: reduced.matches, stay, near: travel?.space === 'back' ? Math.min(state.sky, 1 - smoothstep(.2, .4, gone)) : state.sky, phase: smoothstep(.4, .8, flight) };
+    const flight = travel?.track ? travel.flown : state.sky;
+    const own = travel?.track && !state.aimed;
+    const stay = !own ? 1 : 1 - smoothstep(.008, .075, flight);
+    const beyond = { inside, charted, sky: state.sky, skyCall: calls[ABOVE] || 0, coreCall: calls[BELOW] || 0, meteor: streak, calm: reduced.matches, stay, phase: smoothstep(.4, .8, flight) };
     // A strike of lightning, and its thunder after it, by as long as the sound takes to come from there.
     const strike = storm.tick(clock, heaven);
     if (strike && !inside) {
@@ -1134,9 +1140,11 @@ async function start() {
       return this.settle();
     },
     get current() { return current; },
+    // The last frame's eye, forward and up (to measure how fast a journey turns the lens).
+    get lens() { return lens; },
     // Jumps the journey under way to t (0 to 1) of its time, for stills of it.
     seek(t) { if (state.travel) state.travel.start = clock - t * state.travel.duration; return this.settle(); },
-    get state() { return { ...state, travel: state.travel && { to: state.travel.to, progress: state.travel.progress } }; },
+    get state() { return { ...state, travel: state.travel && { to: state.travel.to, progress: state.travel.progress, duration: state.travel.duration, flown: state.travel.flown } }; },
     // Average milliseconds per frame with the GPU forced to finish each one.
     bench(count = 40) {
       const pixel = new Uint8Array(4), start = performance.now();

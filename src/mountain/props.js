@@ -235,8 +235,8 @@ export function buildProps(surface, camps, extra = null) {
     }
     if (camp.model === 'summit') {
       // The summit register: a pale cairn with a tin box, its lid open and lit from inside.
-      let y = at(.2, .16)[1] - .015;
-      const [cx, cz] = offset(.2, .16);
+      let y = at(.15, .1)[1] - .015;
+      const [cx, cz] = offset(.15, .1);
       for (let i = 0; i < 3; i++) {
         const s = .075 * (1 - i * .2), h = s * .55, spin = next() * TAU;
         frustum([cx, y, cz], [cx, y + h, cz], s, s * .55, 5, [COLORS.stoneLight, COLORS.stone, COLORS.stoneLight][i], 0, spin);
@@ -266,7 +266,7 @@ export function buildProps(surface, camps, extra = null) {
       // flag planted and paints its cloth in the planter's colour (propVertex, uStrata); its pole goes with it.
       const planted = [-5, 20, 62, -66, 82, -86, 102, -106, 122, -126, 142, 162];
       for (let k = 0; k < MAX_STRATA; k++) {
-        const turn = planted[k] * Math.PI / 180, reach = k % 2 ? .48 : .36;
+        const turn = planted[k] * Math.PI / 180, reach = k % 2 ? .3 : .22;
         const [x, z] = offset(Math.cos(turn) * reach, Math.sin(turn) * reach), foot = ground(x, z, -.02), tip = add(foot, [0, .21, 0]);
         const code = 2 * (101 + k), pole = () => [0, code, 0, 0];
         for (const d of [[.005, 0, 0], [0, 0, .005]]) push([sub(foot, d), add(foot, d), add(tip, d), sub(foot, d), add(tip, d), sub(tip, d)], COLORS.pole, 0, pole);

@@ -8,13 +8,13 @@ const RAW = {
   dawn: {
     key: [70, 7], keyColor: '#ffb58f', keyPower: 2.6, sun: [70, 3], glow: '#ffae86', glowPower: 1.25,
     zenith: '#28397a', horizon: '#f0a990', below: '#6e6a8c', ambSky: '#7181bd', ambGround: '#5b4b56', ambPower: .55,
-    fog: .009, haze: .045, stars: .18, moon: .35, moonDir: [250, 20], aurora: 0, sunDisc: 1, snow: .15,
+    fog: .009, haze: .03, stars: .18, moon: .35, moonDir: [250, 20], aurora: 0, sunDisc: 1, snow: .15,
     exposure: 1.05, saturation: 1, tint: '#fff4f0', cloud: '#f3c3b6'
   },
   morning: {
     key: [105, 21], keyColor: '#ffe3c2', keyPower: 3.3, sun: [105, 21], glow: '#ffe8cc', glowPower: .7,
     zenith: '#4479be', horizon: '#cfe0ee', below: '#93a6bb', ambSky: '#88aee0', ambGround: '#6c6a5c', ambPower: .5,
-    fog: .0085, haze: .035, stars: 0, moon: 0, moonDir: [250, 20], aurora: 0, sunDisc: 1, snow: .05,
+    fog: .0085, haze: .026, stars: 0, moon: 0, moonDir: [250, 20], aurora: 0, sunDisc: 1, snow: .05,
     exposure: 1, saturation: 1.02, tint: '#ffffff', cloud: '#ffffff'
   },
   noon: {
@@ -26,13 +26,13 @@ const RAW = {
   golden: {
     key: [235, 10], keyColor: '#ffb560', keyPower: 3.4, sun: [235, 8], glow: '#ffb35c', glowPower: 1.35,
     zenith: '#36599a', horizon: '#f5c88a', below: '#8b7b7c', ambSky: '#7d95c8', ambGround: '#6b5244', ambPower: .5,
-    fog: .0078, haze: .03, stars: 0, moon: 0, moonDir: [250, 20], aurora: 0, sunDisc: 1, snow: .05,
+    fog: .0078, haze: .022, stars: 0, moon: 0, moonDir: [250, 20], aurora: 0, sunDisc: 1, snow: .05,
     exposure: 1, saturation: 1.08, tint: '#fff2e2', cloud: '#ffd29a'
   },
   dusk: {
     key: [258, 3], keyColor: '#ffa06a', keyPower: 1.6, sun: [258, -2], glow: '#ff8650', glowPower: 1.2,
     zenith: '#18224e', horizon: '#e88c5e', below: '#3c3a56', ambSky: '#4666b8', ambGround: '#2c2b3c', ambPower: .75,
-    fog: .009, haze: .06, stars: .35, moon: .6, moonDir: [100, 18], aurora: 0, sunDisc: 0, snow: .2,
+    fog: .009, haze: .03, stars: .35, moon: .6, moonDir: [100, 18], aurora: 0, sunDisc: 0, snow: .2,
     exposure: 1.1, saturation: 1, tint: '#fff6ee', cloud: '#e8a584'
   },
   night: {
