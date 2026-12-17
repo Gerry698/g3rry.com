@@ -11,7 +11,7 @@ import { createGlobe } from './globe.js';
 import { HEART } from './beyond.js';
 import { createAudio } from './audio.js';
 import { createStarmap } from './starmap.js';
-import { COMPANY, joinTrail } from './company.js';
+import { COMPANY, WARM, joinTrail } from './company.js';
 
 const root = document.documentElement;
 // The corner's one sentence about the site (content/mountain.json, "about"). On this page the name, which would only
@@ -170,7 +170,14 @@ async function start() {
   // Other climbers resting at the camps (company.js): where their lights stand, along the lip of each ledge on the
   // side of the view, in front of the camp's own scene and clear of it, the first in the middle and the rest out to
   // either side (all round the flag at the summit), and how many show at each, easing towards the count heard.
-  const company = { spots: new Float32Array(camps.length * COMPANY * 3), amounts: new Float32Array(camps.length), heard: new Array(camps.length).fill(0) };
+  // A camp someone has left within the hour keeps an ember where the first light stood (embers: 1 just left, 0 cold;
+  // left: when, by this clock). Not the visitor's own leavings (mine, kept for the tab so a reload knows them too).
+  const company = {
+    spots: new Float32Array(camps.length * COMPANY * 3), amounts: new Float32Array(camps.length), heard: new Array(camps.length).fill(0),
+    embers: new Float32Array(camps.length), left: new Array(camps.length).fill(0), mine: new Array(camps.length).fill(0)
+  };
+  try { JSON.parse(sessionStorage.getItem('mountain-left') || '[]').forEach((time, i) => { if (i < camps.length && Number.isFinite(time)) company.mine[i] = time; }); } catch { /* no memory of it */ }
+  const warmAt = (i, now = Date.now()) => company.left[i] && Math.abs(company.left[i] - company.mine[i]) > 6000 ? clamp(1 - (now - company.left[i]) / (WARM * 1000), 0, 1) : 0;
   camps.forEach((camp, i) => {
     for (let k = 0; k < COMPANY; k++) {
       const angle = camp.summit ? camp.angle + (k + .5) / COMPANY * TAU : camp.angle + (k % 2 ? -1 : 1) * (.2 + (k >> 1) * .36);
@@ -179,11 +186,20 @@ async function start() {
     }
   });
   let restingAt = null, companyHeld = false;
-  const climbers = joinTrail(here => {
+  const climbers = joinTrail((here, warm) => {
     if (companyHeld) return;
     company.heard = camps.map((_, i) => Math.max(0, (here[i] | 0) - (i === restingAt ? 1 : 0)));
+    company.left = camps.map((_, i) => Number.isFinite(warm[i]) ? Date.now() - warm[i] * 1000 : 0);
     tellCompany();
   });
+  // The visitor's own going from a camp (on to another, or with the page) is theirs: it leaves no ember for them.
+  const leaving = () => {
+    if (restingAt === null) return;
+    company.mine[restingAt] = Date.now();
+    try { sessionStorage.setItem('mountain-left', JSON.stringify(company.mine)); } catch { /* not kept */ }
+  };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) leaving(); });
+  addEventListener('pagehide', leaving);
   loading.reach(.95, .99);
   root.classList.add('mountain-live');
 
@@ -256,7 +272,7 @@ async function start() {
   const summit = camps.at(-1), door = scene.cave ? doorPoses(scene.cave) : null;
   let stations, valley;
   const frameStations = () => {
-    stations = camps.map((camp, i) => stationPose(camp, summit, i / Math.max(1, camps.length - 2), terrain, layout));
+    stations = camps.map((camp, i) => stationPose(camp, summit, i / Math.max(1, camps.length - 2), terrain, layout, camps.filter(other => other !== camp && !other.summit)));
     valley = valleyPose(layout);
   };
   frameStations();
@@ -276,6 +292,7 @@ async function start() {
 
   // inside: the lens is in the chamber of the Heart. sky: how near the moon has come (1 at Moonward).
   const state = { index: IDLE, travel: null, started: false, progress: -1, arrived: 0, inside: false, sky: 0, aimed: false };
+  let hush = 0;     // how far the daylight stands back for the Phantom's mark (0 to .45; draw())
   let charted = 0;  // how far out the chart of the notes is (0 to 1; draw())
   const phantomIndex = items.findIndex(item => item.dataset.model === 'phantom');
   let pointer = [0, 0], pointerTarget = [0, 0], pointerPower = 0, form = 0, current = null, clock = 0, ahead = 1, focus = null, clearing = 0, fadeIn = params.has('debug') ? 1 : 0, debugPose = null, debugPalette = null, debugHide = null;
@@ -570,9 +587,11 @@ async function start() {
   function tellCompany() {
     const line = ui['card-company'];
     if (!line) return;
-    const others = restingAt === null ? 0 : company.heard[restingAt];
-    line.hidden = !others;
+    const others = restingAt === null ? 0 : company.heard[restingAt], warm = restingAt === null || others ? 0 : warmAt(restingAt);
+    line.hidden = !others && !warm;
+    line.classList.toggle('is-ember', !others && warm > 0);
     if (others) line.lastChild.textContent = others === 1 ? 'One other climber is resting here' : others + ' other climbers are resting here';
+    else if (warm) line.lastChild.textContent = warm > 5 / 6 ? 'Someone was resting here a few minutes ago' : 'Someone rested here within the hour';
   }
   let carded = null;
   function showCard(index) {
@@ -598,7 +617,9 @@ async function start() {
     }
     // A route board (the trailhead's) lists every other stop with its height; a click flies there.
     if (entry.board) ui['card-extra'].append(routeBoard(index));
-    ui['card-link'].hidden = !entry.href;
+    // Out at the moon the chart's stars are the doors, one to each field; the way in to the notes as a whole is
+    // their camp's (so the two do not offer the same thing twice). Without a chart the chapter keeps its own link.
+    ui['card-link'].hidden = !entry.href || (index === ABOVE && Boolean(starmap));
     ui['card-pending'].hidden = Boolean(entry.href) || entry.board;
     ui['card-pending'].textContent = entry.pending || 'Trail under construction';
     if (entry.href) ui['card-link'].href = entry.href;
@@ -869,6 +890,10 @@ async function start() {
       const s = state.sky;
       Object.assign(palette, { deep: s * (1 - .8 * charted), exposure: lerp(palette.exposure, 1.12, s), saturation: lerp(palette.saturation, 1, s), tint: mix3(palette.tint, [.93, .95, 1], s), stars: lerp(palette.stars, 1, s) * (1 - .5 * charted) });
     }
+    // By day the Phantom's points are light on lit snow: while they hold the mark the daylight stands back for them
+    // (hush; the points are not dimmed with it), as it does on its own at night.
+    hush = inside ? 0 : .45 * form * palette.sunDisc * (1 - state.sky);
+    if (hush > 0) palette.exposure *= 1 - hush;
     if (debugPose) pose = debugPose;
     if (debugPalette) palette = debugPalette;
     current = pose;
@@ -926,7 +951,7 @@ async function start() {
 
     const markers = {
       progress: state.progress, settled, pillar: [here.x, here.y, here.z, settled], climber: trailAt(state.progress), climberPower: smoothstep(-.4, 0, state.progress) * ahead * (1 - state.sky),
-      ahead, focus: [...(focus || [0, 0, 0]), clearing], pennants, strata, form, pointer: [pointerTarget[0], -pointerTarget[1], reduced.matches ? 0 : pointerPower]
+      ahead, focus: [...(focus || [0, 0, 0]), clearing], pennants, strata, form, spark: 1 / (1 - hush), pointer: [pointerTarget[0], -pointerTarget[1], reduced.matches ? 0 : pointerPower]
     };
     // The moon in the sky stays where the hour has it, unless the flight goes to one of its own (aimFrom: the one in
     // the sky is behind the lens, or under the horizon). Then that one goes where the lens cannot see it, behind it,
@@ -948,8 +973,11 @@ async function start() {
     // once the mountain is in; their lanterns ease towards the counts heard.
     if (!climbersJoined && loading.revealed && !params.has('clean')) { climbersJoined = true; climbers.start(); }
     const resting = !state.travel && !free && isCamp(state.index) ? state.index : null;
-    if (resting !== restingAt) { restingAt = resting; climbers.at(resting); tellCompany(); }
-    for (let i = 0; i < camps.length; i++) company.amounts[i] = lerp(company.amounts[i], Math.min(COMPANY, company.heard[i]), Math.min(1, delta * .9));
+    if (resting !== restingAt) { leaving(); restingAt = resting; climbers.at(resting); tellCompany(); }
+    for (let i = 0; i < camps.length; i++) {
+      company.amounts[i] = lerp(company.amounts[i], Math.min(COMPANY, company.heard[i]), Math.min(1, delta * .9));
+      company.embers[i] = lerp(company.embers[i], warmAt(i), Math.min(1, delta * .9));
+    }
     renderer.render({ eye, view, viewProj, invViewProj: viewProjInverse, fov, time: clock, palette, fade, markers, beyond, weather: heaven, storm: lightning, company, hide: debugHide, canvasWidth: canvas.width, canvasHeight: canvas.height });
 
     // The canvas may reach under the browser's bars, so screen positions are measured on its own box.
@@ -1079,8 +1107,14 @@ async function start() {
     // Weather below the deck: weather('rain', .8) or weather() for the day's own; hour(22.5) or hour() for the clock.
     weather(kind, intensity) { weather.set(kind, intensity); return this.settle(); },
     // Other climbers as if the Worker had said so, held until company(): company({ 2: 3, 6: 1 }) (others only).
-    // company() hands the lanterns back to the Worker.
-    company(here) { companyHeld = Boolean(here); company.heard = camps.map((_, i) => Math.max(0, here?.[i] | 0)); tellCompany(); return this.settle(); },
+    // company() hands the lanterns back to the Worker. warm: camps left so many seconds ago, company({}, { 4: 600 }).
+    company(here, warm = {}) {
+      companyHeld = Boolean(here);
+      company.heard = camps.map((_, i) => Math.max(0, here?.[i] | 0));
+      company.left = camps.map((_, i) => Number.isFinite(warm[i]) ? Date.now() - warm[i] * 1000 : 0);
+      tellCompany();
+      return this.settle();
+    },
     // As if the weather Worker had answered: here({ kind: 'snow', intensity: .6, rise: 7.5, set: 16.8, zone }).
     here(data) { weather.here(data); return this.settle(); },
     // In a storm: lightning at the next frame (strike(.8) holds its flash at .8, for a still).

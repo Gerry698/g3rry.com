@@ -30,10 +30,10 @@ const RAW = {
     exposure: 1, saturation: 1.08, tint: '#fff2e2', cloud: '#ffd29a'
   },
   dusk: {
-    key: [258, 3], keyColor: '#ff806c', keyPower: 1.6, sun: [258, -2], glow: '#ff6f74', glowPower: 1.2,
-    zenith: '#221d4c', horizon: '#df727b', below: '#4a3552', ambSky: '#5a5aa6', ambGround: '#3a2a3e', ambPower: .75,
+    key: [258, 3], keyColor: '#ffa06a', keyPower: 1.6, sun: [258, -2], glow: '#ff8650', glowPower: 1.2,
+    zenith: '#18224e', horizon: '#e88c5e', below: '#3c3a56', ambSky: '#4666b8', ambGround: '#2c2b3c', ambPower: .75,
     fog: .009, haze: .06, stars: .35, moon: .6, moonDir: [100, 18], aurora: 0, sunDisc: 0, snow: .2,
-    exposure: 1.1, saturation: 1.05, tint: '#fff0f6', cloud: '#e59aa6'
+    exposure: 1.1, saturation: 1, tint: '#fff6ee', cloud: '#e8a584'
   },
   night: {
     key: [140, 34], keyColor: '#a8bdff', keyPower: 1.05, sun: [320, -25], glow: '#3b4f9e', glowPower: .2,

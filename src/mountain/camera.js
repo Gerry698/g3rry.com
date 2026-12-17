@@ -40,8 +40,9 @@ function frameAside(eye, aim, layout, aside = .16, drop = .12) {
 // camp sits low in frame with the mountain above it. Near enough that the camp's scene reads (on a laptop about a fifth
 // larger than it was at 8.5 to 6.5 units out); the cost is the very top of the peak, out of frame from the lower camps.
 // layout 'side': the camp sits right of centre (text on the left), clear of the route; 'stack': camp in the middle of
-// the screen, above the card at its foot.
-export function stationPose(camp, summit, progress, terrain, layout) {
+// the screen, above the card at its foot. others: the other camps, which a view is marked down for showing under the
+// card's text ('side': the lit tents of the camp below, across the words, make both hard to read).
+export function stationPose(camp, summit, progress, terrain, layout, others = []) {
   const at = [camp.x, camp.y, camp.z];
   const preferred = camp.summit ? .5 : .22;
   const frame = offset => camp.summit
@@ -52,13 +53,24 @@ export function stationPose(camp, summit, progress, terrain, layout) {
   let best = null;
   for (const offset of camp.summit ? [.5, .25, .75, 1] : [.22, .4, .05, .6, -.12, .8, -.3, 1]) {
     const view = frame(offset);
-    const score = lift(view.pose, at, terrain) + Math.abs(offset - preferred) * 4;
+    let score = lift(view.pose, at, terrain) + Math.abs(offset - preferred) * 4;
+    // The summit's frame is the whole peak, wide enough to need the full shift clear of the text; a camp's scene is small.
+    view.pose.target = camp.summit ? frameAside(eyeOf(view.pose), view.aim, layout) : frameAside(eyeOf(view.pose), view.aim, layout, .08, .2);
+    if (layout === 'side' && !camp.summit && others.some(other => underText(view.pose, other))) score += 3;
     if (!best || score < best.score) best = { ...view, score };
   }
-  const { pose, aim } = best;
-  // The summit's frame is the whole peak, wide enough to need the full shift clear of the text; a camp's scene is small.
-  pose.target = camp.summit ? frameAside(eyeOf(pose), aim, layout) : frameAside(eyeOf(pose), aim, layout, .08, .2);
-  return pose;
+  return best.pose;
+}
+
+// Whether a point shows where a camp's card has its text, on a wide screen: the left of the frame, from the title down
+// (in the frame's own halves, on a nominal 16:10 screen; the card is narrower on a wider one).
+function underText(pose, point) {
+  const eye = eyeOf(pose), forward = normalize(sub(pose.target, eye)), right = normalize(cross(forward, [0, 1, 0])), up = cross(right, forward);
+  const to = sub([point.x, point.y, point.z], eye), depth = to[0] * forward[0] + to[1] * forward[1] + to[2] * forward[2];
+  if (depth <= 0) return false;
+  const tan = Math.tan(FOV.landscape * Math.PI / 360);
+  const x = (to[0] * right[0] + to[1] * right[1] + to[2] * right[2]) / depth / (tan * 1.6), y = (to[0] * up[0] + to[1] * up[1] + to[2] * up[2]) / depth / tan;
+  return x > -1 && x < -.12 && y > -.8 && y < .45;
 }
 
 // Raises and pulls back the pose until nothing stands between the lens and the camp; returns the steps taken.

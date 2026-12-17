@@ -57,6 +57,8 @@ h1, h2, p { margin: 0; }
 /* Other climbers resting at this camp now (company.js). */
 .mountain-company { display: flex; align-items: center; gap: .6rem; margin: .45rem 0 0; font: .62rem/1.4 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--mist); }
 .mountain-company[hidden] { display: none; }
+/* ...or one who was, within the hour: an ember, not a light. */
+.mountain-company.is-ember i { background: #c9552a; box-shadow: 0 0 6px #c9552a; opacity: .85; animation: none; }
 .mountain-company i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--lantern); box-shadow: 0 0 8px var(--lantern); animation: live-pulse 2.4s ease-in-out infinite; }
 .mountain-intro h1 { font: 500 clamp(3.2rem, 6.6vw, 6.4rem)/.95 var(--serif); letter-spacing: -.015em; margin-top: 1.1rem; }
 .mountain-lede { margin-top: 1.6rem; max-width: 27em; color: var(--mist); font-size: 1.02rem; }
