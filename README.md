@@ -18,6 +18,19 @@ npm run verify   # 发布前：构建 + 产物检查 + 照片工具测试
 
 PowerShell 若拦截 `npm.ps1`，改用 `npm.cmd`。
 
+## 雪山壁纸
+
+把首页的雪山打包成 Wallpaper Engine 的 web 壁纸（保留各营地的镜头、实时天气和本机时间）：
+
+```powershell
+npm run wallpaper                        # 输出到 wallpaper/，给 Wallpaper Engine 编辑器导入用
+npm run wallpaper -- "<Wallpaper Engine>/projects/myprojects/<项目名>"   # 更新编辑器建好的项目：文件、设置项和发布表单
+```
+
+第一次：在 Wallpaper Engine 的壁纸编辑器里把 `wallpaper/index.html` 拖到「创建壁纸」，关掉编辑器，再对它建好的项目文件夹运行第二条命令。上传创意工坊只能在编辑器里点「创意工坊 → 在创意工坊上分享壁纸」，不要用脚本、steamcmd 或 Steam API，否则会封 Steam 账号；预览图用 `src/wallpaper/preview.jpg`。发布以后，设置项的名字不能改也不能删。
+
+设置项和中英文文字在 `src/wallpaper/project.mjs`，行为在 `src/wallpaper/host.js`；页面脚本仍是 `src/mountain/`，两边共用一份。
+
 ## 管理照片
 
 ```powershell
@@ -40,7 +53,7 @@ npm run photos -- alt p16 "新的描述"
 | `content/mountain.json` | 首页（雪山）的文案和营地 |
 | `content/eras.json` | `/eras/` 其他年代：各年份的名称、一句话和建造说明 |
 | `content/strata.json`、`content/strata/` | `/strata/` 解谜的枢纽页文案和谜面数据（由私有生成器写出，不要手改；答案不在仓库里） |
-| `src/` | 页面模板、样式、粒子动画、画廊交互和留言页；`src/mountain/` 是首页雪山，`src/eras/` 是其他年代的脚本和样式，`src/strata/` 是解谜枢纽页，`src/index.html` 是收在 `/legacy/` 的旧首页，`src/phantom/` 是实验页和每张照片的页面，`src/veil.js` 是页面之间的黑场转场 |
+| `src/` | 页面模板、样式、粒子动画、画廊交互和留言页；`src/mountain/` 是首页雪山，`src/eras/` 是其他年代的脚本和样式，`src/strata/` 是解谜枢纽页，`src/index.html` 是收在 `/legacy/` 的旧首页，`src/phantom/` 是实验页和每张照片的页面，`src/veil.js` 是页面之间的黑场转场，`src/wallpaper/` 是雪山壁纸的设置和外壳 |
 | `Photo/` | 照片网页母版 |
 | `image/` | 粒子图案素材 |
 | `scripts/` | 构建、检查、预览和照片工具；`scripts/eras/` 生成各年代的页面和图片，`scripts/strata/` 生成解谜枢纽页 |

@@ -42,13 +42,21 @@ const items = [...document.querySelectorAll('#mountain-route > li')];
 const beyondItems = Object.fromEntries([...document.querySelectorAll('#mountain-beyond > li')].map(item => [item.dataset.beyond, item]));
 const ui = Object.fromEntries(['intro', 'begin', 'card', 'card-kicker', 'card-company', 'card-title', 'card-text', 'card-extra', 'card-link', 'card-pending', 'altitude', 'loader', 'nudge', 'sound', 'sound-toggle', 'sound-themes', 'sound-volume', 'freecam']
   .map(id => [id, document.querySelector('#mountain-' + id)]));
-const params = new URLSearchParams(location.search);
+// As a desktop wallpaper (wallpaper/host.js) the page has a host. It stands in for what a wallpaper lacks (an address
+// with parameters, the site's own origin) and says how it is to run: how often to draw and how finely, and where the
+// lens is to be. On the site there is none, and nothing below that asks for it applies.
+const host = window.g3host || null;
+const params = new URLSearchParams(host ? host.query : location.search);
 const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
 const reduced = { get matches() { return reducedQuery.matches || params.get('motion') === 'reduce'; } };
 // The weather where the visitor is (the weather Worker, weather/), asked at once so it is usually in before the
 // mountain shows, and again every half hour the page stays open. Without it (or with ?weather=) the valley keeps the
 // day's own weather (weather.js).
-const askSky = () => fetch('/api/weather', { headers: { Accept: 'application/json' } }).then(response => response.ok ? response.json() : null).catch(() => null);
+// A wallpaper is often up before the network is: there a question that finds none is put again until it is answered,
+// after half a minute and then ever longer, up to half an hour.
+const ask = (path, wait = 30e3) => fetch((host ? host.site : '') + path, { headers: { Accept: 'application/json' }, ...(host && { signal: AbortSignal.timeout(15e3) }) })
+  .catch(error => { if (!host) throw error; return new Promise(resolve => setTimeout(resolve, wait)).then(() => ask(path, Math.min(wait * 2, 30 * 60e3))); });
+const askSky = () => ask('/api/weather').then(response => response.ok ? response.json() : null).catch(() => null);
 const skyHere = params.has('weather') ? null : askSky();
 const gl = canvas && items.length ? canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' }) : null;
 const meters = y => Math.round(900 + y * 340);
@@ -159,12 +167,24 @@ async function start() {
   const { camps, trail } = scene;
   const terrain = createTerrain();
   terrain.setLedges(scene.ledges);
-  const renderer = createRenderer(gl, scene, quality);
+  // The renderer adds the deck's puffs to the scene's clouds: a second one (below, `lost`) starts from the scene's own.
+  if (host) scene.backdrop = host.backdrop;
+  const puffs = scene.clouds, build = () => { scene.clouds = puffs; return createRenderer(gl, scene, quality); };
+  let renderer = build();
   // Below the cloud deck: the visitor's local hour and the day's weather (weather.js; ?weather= and ?hour= override).
   const weather = conditions(params, reduced);
+  // A wallpaper is up all day on every desk that has it: once an hour there, so that the free forecast lasts for all.
+  const skyEvery = (host ? 60 : 30) * 60e3;
+  let asking = skyHere, askedAt = performance.now();
+  const refreshSky = () => {
+    if (asking) return;
+    askedAt = performance.now();
+    asking = askSky().then(data => { asking = null; if (data) weather.here(data); });
+  };
+  skyHere?.then(() => { asking = null; });
   if (skyHere) {
     skyHere.then(data => weather.here(data));
-    setInterval(() => askSky().then(data => data && weather.here(data)), 30 * 60e3);
+    setInterval(refreshSky, skyEvery);
   }
   // Lightning, when the valley has a storm: the renderer draws it, the ears hear it after it.
   const storm = createStorm(terrain);
@@ -205,10 +225,11 @@ async function start() {
   root.classList.add('mountain-live');
 
   // The Phantom camp's mark and the guestbook's notes arrive on their own time; the scene starts without them.
+  let sparkShape = null;
   const shapeUrl = items.find(item => item.dataset.shape)?.dataset.shape;
-  if (shapeUrl) fetch(shapeUrl).then(response => response.json()).then(points => renderer.setSparkShape(new Float32Array(points))).catch(() => {});
+  if (shapeUrl) fetch(shapeUrl).then(response => response.json()).then(points => { sparkShape = new Float32Array(points); renderer.setSparkShape(sparkShape); }).catch(() => {});
   let pennants = 0, latestNote = null;
-  if (items.some(item => item.dataset.model === 'summit')) fetch('/api/guestbook', { headers: { Accept: 'application/json' } })
+  if (items.some(item => item.dataset.model === 'summit')) ask('/api/guestbook')
     .then(response => response.ok ? response.json() : Promise.reject(new Error(response.status)))
     .then(notes => {
       pennants = Math.min(MAX_PENNANTS, notes.entries.length + (notes.next ? MAX_PENNANTS : 0));
@@ -223,7 +244,7 @@ async function start() {
     newest.forEach((flag, i) => strata.colors.set(STRATA_COLOURS[flag.colour] || STRATA_COLOURS.white, i * 3));
     strata.count = newest.length;
   };
-  if (items.some(item => item.dataset.model === 'summit')) fetch('/api/hunt/flags', { headers: { Accept: 'application/json' } })
+  if (items.some(item => item.dataset.model === 'summit')) ask('/api/hunt/flags')
     .then(response => response.ok ? response.json() : Promise.reject(new Error(response.status)))
     .then(data => plantFlags(Array.isArray(data.flags) ? data.flags : [])).catch(() => {});
 
@@ -255,7 +276,7 @@ async function start() {
   const stops = [...data.map((entry, index) => [index, entry]), ...chapters];
   // Moonward's sky can hold the notes as a chart of stars (starmap.js); choosing one turns the page to it.
   let starmap = null;
-  if (chapters.has(ABOVE) && beyondItems.above.dataset.chart) {
+  if (!host && chapters.has(ABOVE) && beyondItems.above.dataset.chart) {
     try {
       starmap = createStarmap(JSON.parse(beyondItems.above.dataset.chart), {
         // In the page after the card, so the keys reach the card's words and link before the stars.
@@ -301,7 +322,7 @@ async function start() {
     : index === IDLE ? idlePose(reduced.matches ? 0 : time - lag) : sway(stations[index], still(time), pointer);
 
   // inside: the lens is in the chamber of the Heart. sky: how near the moon has come (1 at Moonward).
-  const state = { index: IDLE, travel: null, started: false, progress: -1, arrived: 0, inside: false, sky: 0, aimed: false };
+  const state = { index: IDLE, travel: null, started: false, progress: -1, arrived: 0, inside: false, sky: 0, aimed: false, bearing: null };
   let lens = null;  // the frame's eye and axes, for the debug API
   let hush = 0;     // how far the daylight stands back for the Phantom's mark (0 to .45; draw())
   let charted = 0;  // how far out the chart of the notes is (0 to 1; draw())
@@ -335,7 +356,7 @@ async function start() {
     let duration = reduced.matches ? (through || space ? 1.1 : .7) : through ? 4.4 : space ? 0 : travelTime(from, poseAt(index, clock + 2));
     // The flight to the moon is planned as it sets off: where the moon is to be (aimFrom), and the path there or back.
     let track = null;
-    if (space === 'out') { const aim = aimFrom(from); renderer.beyond.aim(aim.direction); state.aimed = aim.aimed; }
+    if (space === 'out') { const aim = aimFrom(from); renderer.beyond.aim(aim.direction); state.aimed = aim.aimed; state.bearing = aim.direction; }
     if (space && !reduced.matches) {
       // Coming home it is planned to the view as it will be on arrival, which the flight's own length decides.
       const plan = seconds => planFlight(groundView(space === 'out' ? from : poseAt(index, clock + seconds)), renderer.beyond.away, terrain, space === 'back');
@@ -559,7 +580,7 @@ async function start() {
     // into the Heart straight on from it (Moonward to the Heart) needs the opening view's own form.
     current = poseAt(index, clock);
     showCard(index);
-    history.replaceState(null, '', entry ? '#' + entry.id : location.pathname + location.search);
+    if (!host) history.replaceState(null, '', entry ? '#' + entry.id : location.pathname + location.search);
     if (entry) prefetch(entry.href);
     tellSound();
     if (onward !== null) { const next = onward; onward = null; go(next); }
@@ -568,7 +589,7 @@ async function start() {
   // A camp reached is a camp likely entered: fetch its page ahead, so the black after the transition is brief.
   const prefetched = new Set();
   function prefetch(href) {
-    if (!href || prefetched.has(href)) return;
+    if (host || !href || prefetched.has(href)) return;
     const url = new URL(href, location.href);
     if (url.origin !== location.origin) return;
     prefetched.add(href);
@@ -578,6 +599,7 @@ async function start() {
   // Leaving for a camp's page: the transition covers the window, then navigates.
   const modified = event => event && (event.button > 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
   function enter(index, href, event) {
+    if (host) return;
     const origin = event && event.clientX ? [event.clientX / innerWidth, event.clientY / innerHeight] : [.5, .5];
     const effect = VEILS[stop(index)?.model] || 'tent';
     // The Valley keeps the mountain's hour: one set by hand in the sky menu goes down the river with the visitor.
@@ -709,6 +731,9 @@ async function start() {
     if (state.inside) { if (!state.travel) touchPool(event.clientX, event.clientY); return; }
     if (sky.open) return;
     const hit = pick(event.clientX, event.clientY);
+    // On a desktop most clicks are not meant for the mountain: only a lantern, the door or the moon answers, and the
+    // one the lens rests at sends it back out to the opening view.
+    if (host) { if (hit !== null) go(hit === heading() ? IDLE : hit); return; }
     if (hit !== null) go(hit);
     else if (heading() < items.length - 1) step(1);
   });
@@ -751,6 +776,7 @@ async function start() {
   for (const [i, entry] of stops) entry.link.addEventListener('click', event => {
     if (i === state.index && !state.travel && entry.href && modified(event)) return;
     event.preventDefault();
+    if (host) { go(i === heading() ? IDLE : i); return; }
     if (i === state.index && !state.travel && entry.href) enter(i, entry.href, event); else go(i);
   });
 
@@ -833,8 +859,29 @@ async function start() {
 
   // Rendering
   let scaleFactor = 1, frameTimes = [], last = performance.now(), cueArmed = false, hold = 0, heldMetres = 0;
-  function resize() {
-    const dpr = Math.min(devicePixelRatio || 1, quality.dpr) * scaleFactor;
+  let patience = 1, onTime = 0;
+  // The graphics driver can take the drawing away (an update, a reset). A page on the web is opened again; a wallpaper
+  // is up for weeks and may not reload: there the renderer is built anew once the driver is back, where the lens stood.
+  let lost = false;
+  if (host) {
+    canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); lost = true; });
+    canvas.addEventListener('webglcontextrestored', () => {
+      renderer = build();
+      if (state.bearing) renderer.beyond.aim(state.bearing);
+      if (sparkShape) renderer.setSparkShape(sparkShape);
+      lost = false;
+      resize();
+    });
+  }
+  // A canvas given another size is empty until it is drawn again, so the size is changed only as a frame begins: done
+  // after one, the screen would go black until the next.
+  let stale = false;
+  const resize = () => { stale = true; };
+  function fit() {
+    stale = false;
+    // A host can hold the frame to a number of lines (its shorter side), whatever the screen's own.
+    const finest = host?.lines ? host.lines / Math.max(1, Math.min(canvas.clientWidth, canvas.clientHeight)) : Infinity;
+    const dpr = Math.min(devicePixelRatio || 1, quality.dpr, finest) * scaleFactor;
     const width = Math.max(1, Math.round(canvas.clientWidth * dpr)), height = Math.max(1, Math.round(canvas.clientHeight * dpr));
     if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
     renderer.resize(width, height);
@@ -842,7 +889,7 @@ async function start() {
     if (next !== layout) { layout = next; frameStations(); }
   }
   new ResizeObserver(resize).observe(canvas);
-  resize();
+  fit();
 
   // Things that happen on their own time: drops from the chamber's roof, shooting stars past the summit.
   const chance = random(97);
@@ -852,6 +899,7 @@ async function start() {
   function draw(now) {
     const delta = Math.min(.1, (now - last) / 1000);
     last = now;
+    if (stale) fit();
     // Until the loading line has reached the summit the frame stays black and the opening orbit waits at its start,
     // so the mountain then appears exactly under the outline that was traced for that view.
     if (loading.revealed || state.index !== IDLE || state.travel) {
@@ -996,7 +1044,7 @@ async function start() {
     const lightning = { strike: storm.strike, flash: inside ? 0 : storm.flash(clock, reduced.matches) };
     // Other climbers: the camp this visitor rests at (none while on the move, in the free view or off the trail), told
     // once the mountain is in; their lanterns ease towards the counts heard.
-    if (!climbersJoined && loading.revealed && !params.has('clean')) { climbersJoined = true; climbers.start(); }
+    if (!climbersJoined && loading.revealed && !params.has('clean') && !host) { climbersJoined = true; climbers.start(); }
     const resting = !state.travel && !free && isCamp(state.index) ? state.index : null;
     if (resting !== restingAt) { leaving(); restingAt = resting; climbers.at(resting); tellCompany(); }
     for (let i = 0; i < camps.length; i++) {
@@ -1041,7 +1089,7 @@ async function start() {
     // On the first visits, once the mountain is in and the opening words have settled, the sky readout explains itself.
     if (!cueArmed && loading.revealed && fadeIn >= 1) {
       cueArmed = true;
-      if (state.index === IDLE && !state.travel && !free && !params.has('clean')) sky.cueLater(reduced.matches ? 800 : 2600);
+      if (state.index === IDLE && !state.travel && !free && !params.has('clean') && !host) sky.cueLater(reduced.matches ? 800 : 2600);
     }
 
     // The air for the ears: where the lens is, and what stands near it (a few times a second is plenty). The valley's
@@ -1063,9 +1111,20 @@ async function start() {
     if (frameTimes.length === 45) {
       const average = frameTimes.reduce((a, b) => a + b) / frameTimes.length;
       frameTimes = [];
-      const next = average > .024 ? Math.max(.5, scaleFactor * .8) : average < .0135 ? Math.min(1, scaleFactor * 1.06) : scaleFactor;
+      const next = host?.fps ? steadier(average * Math.min(60, host.fps)) : average > .024 ? Math.max(.5, scaleFactor * .8) : average < .0135 ? Math.min(1, scaleFactor * 1.06) : scaleFactor;
       if (Math.abs(next - scaleFactor) > .01) { scaleFactor = next; resize(); }
     }
+    host?.tick(delta);
+  }
+  // The same under a host's frame limit, where a frame on time says nothing of how much room is left: late is how long
+  // the frames take against how long they may (a sixtieth of a second at least: the screen itself may be no faster than
+  // that, whatever the limit). The way back up is tried after a while on time, a longer one each time it does not hold,
+  // so a card shared with a game is not tried again every few seconds.
+  function steadier(late) {
+    if (late > 1.35) { patience = Math.min(40, patience * 2); onTime = 0; return Math.max(.5, scaleFactor * .8); }
+    if (scaleFactor === 1 || late > 1.12 || ++onTime < patience) return scaleFactor;
+    onTime = 0;
+    return Math.min(1, scaleFactor * 1.06);
   }
   // The ground's own sounds (the waterfall, the fire, the valley's rain and thunder) are not heard on the upper half of
   // the climb: on the trail they fade out from 30 % of the way up to just past half way (Camp II to Camp III with five
@@ -1086,12 +1145,20 @@ async function start() {
 
   let frames = 0, paused = false;
   // High-refresh screens would otherwise redraw up to 240 times a second; ~80 is plenty for a slow orbit.
-  let lastDrawn = -Infinity, failed = '';
+  let lastDrawn = -Infinity, nextDue = 0, failed = '';
+  // Under a host's limit frames are due at even steps, so a rate that does not divide the screen's still averages out.
+  const isDue = now => {
+    if (!host?.fps) return now - lastDrawn >= 12;
+    const every = 1000 / host.fps;
+    if (now < nextDue - 1) return false;
+    nextDue = Math.max(nextDue + every, now);
+    return true;
+  };
   // A frame that throws must not end the loop (the page would freeze where it was); it is reported once.
   const frame = now => {
     if (paused) return;
     schedule(frame);
-    if (now - lastDrawn >= 12) {
+    if (!lost && isDue(now)) {
       lastDrawn = now;
       try { draw(now); } catch (error) { if (String(error) !== failed) { failed = String(error); console.error(error); } }
       frames++;
@@ -1116,7 +1183,19 @@ async function start() {
     if (index !== IDLE) prefetch(stop(index).href);
     tellSound();
   }
-  const initial = indexOfHash();
+  // What a host has in hand: the stops, the lens, the sky and the sound.
+  if (host) host.ready({
+    stops: stops.map(([index, entry]) => ({ index, id: entry.id, camp: isCamp(index) })), overview: IDLE,
+    get at() { return heading(); },
+    // Under way, or under the sky menu: not to be sent anywhere now.
+    get busy() { return Boolean(state.travel || onward !== null || sky.open || loading.active); },
+    go, resize,
+    // Back from a pause, in which the hourly question was not put: put it now if it is due.
+    refreshSky: () => { if (performance.now() - askedAt >= skyEvery) refreshSky(); },
+    weather: (kind, intensity) => weather.set(kind, intensity, true), hour: value => weather.setHour(value),
+    sound, setSound
+  });
+  const initial = host ? host.first() : indexOfHash();
   if (initial !== null) place(initial);
   else tellSound();
   if (ui.begin) ui.begin.hidden = false;
@@ -1125,7 +1204,7 @@ async function start() {
   if (params.has('clean')) root.classList.add('mountain-clean');
   if (params.has('timer')) root.classList.add('mountain-still');
   if (params.has('debug')) window.mountain = {
-    terrain, camps, stations, data, PALETTES, go, step, sound, scene, renderer, BELOW, ABOVE,
+    terrain, camps, stations, data, PALETTES, go, step, sound, scene, get renderer() { return renderer; }, BELOW, ABOVE,
     pose(angle, radius, y, target = [0, 4.3, 0]) { debugPose = angle === undefined ? null : { angle: angle * Math.PI / 180, radius, y, target }; },
     // A free lens anywhere: look(eye, target), or look() to let go.
     look(eye, target) { debugPose = eye ? { eye, target } : null; return this.settle(); },

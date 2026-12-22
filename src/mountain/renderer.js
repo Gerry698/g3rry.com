@@ -52,6 +52,8 @@ export function createRenderer(gl, scene, quality) {
   const weather = createWeather(gl, scene, quality);
   // The chapters off the trail: the chamber of the Heart, the moon and the stars that lead to it (beyond.js).
   const beyond = createBeyond(gl, scene, quality, programs.glow);
+  // Something of the host's own as far off as the sky (wallpaper/clock.js); the site has none.
+  const backdrop = scene.backdrop?.(gl);
 
   const terrain = vertexArray(gl, [{ data: scene.mesh.positions, size: 3 }, { data: scene.mesh.colors, size: 4, type: gl.UNSIGNED_BYTE, normalized: true }]);
   const props = vertexArray(gl, [{ data: scene.props.positions, size: 3 }, { data: scene.props.colors, size: 4, type: gl.UNSIGNED_BYTE, normalized: true }, { data: scene.props.flags, size: 4 }]);
@@ -230,6 +232,7 @@ export function createRenderer(gl, scene, quality) {
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.depthMask(false);
       if (!frame.hide?.has('moon')) { beyond.drawMoon(frame, common, moon); beyond.drawHome(frame, common, moon); }
+      backdrop?.(common);
       beyond.drawWay(frame, common);
       gl.disable(gl.BLEND);
       gl.depthMask(true);
@@ -267,6 +270,7 @@ export function createRenderer(gl, scene, quality) {
     // (The same as overhead() in weather-shaders.js.)
     const veil = below <= -band ? 0 : Math.max((1 - Math.exp(-Math.max(below, 0) / Math.max(moon.dir[1], 1e-3) * common.uLowFog[2])) * smoothstep(-band, band, below), common.uGloom ** 2 * smoothstep(-band, band * .25, below));
     if (!frame.hide?.has('moon')) beyond.drawMoon(frame, common, moon, veil);
+    backdrop?.(common);
     if (!frame.hide?.has('water')) water.drawMist(common);
     weather.drawUnderClouds(common, frame.hide);
     for (let i = 0; i < cloudCount; i++) {

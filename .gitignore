@@ -35,3 +35,6 @@ node_modules/
 # Weather and climbers Workers: local state
 /weather/.wrangler/
 /climbers/.wrangler/
+
+# The wallpaper put together from the site (scripts/wallpaper.mjs)
+/wallpaper/
