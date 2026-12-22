@@ -1,0 +1,29 @@
+/* The mountain as a desktop wallpaper (host.js): the scene, the two instruments in the corner and the camps down the side.
+   The words that lead into the site's pages stay on the site. */
+.wallpaper .mountain-skip, .wallpaper .mountain-who, .wallpaper .mountain-intro, .wallpaper .mountain-card, .wallpaper .mountain-cue,
+.wallpaper .mountain-nudge, .wallpaper .mountain-sound, .wallpaper .mountain-freecam, .wallpaper .almanac-free { display: none !important; }
+.no-readout .mountain-top, .no-route .mountain-route { display: none !important; }
+
+/* --ui (host.js): how many screen pixels to one of the page's. */
+.wallpaper .mountain-top, .wallpaper .mountain-route, .wallpaper .mountain-almanac { zoom: var(--ui, 1); }
+.wallpaper { --left: 72px; --right: 72px; user-select: none; }
+.wallpaper .mountain-top { justify-content: flex-end; }
+
+/* No text on the left, so no shade behind it. The sky menu opens on the right, under the readout and clear of the
+   desktop's icons, and brings its own shade. */
+.js.wallpaper:not(.mountain-static) .mountain-stage::after { display: none; }
+.js.wallpaper:not(.mountain-static) .mountain-stage::before { background: linear-gradient(270deg, #050816b3 0%, #05081673 30%, #05081600 54%); }
+.js.wallpaper:not(.mountain-static) .mountain-almanac { left: auto; right: var(--right); bottom: 110px; max-width: 520px; }
+.wallpaper .mountain-almanac h2 { font-size: 4rem; }
+.wallpaper .almanac-dial { width: 190px; }
+.wallpaper .almanac-body { gap: 2.6rem; }
+.wallpaper .almanac-source a { pointer-events: none; text-decoration: none; }
+
+/* The clock in the corner (clock.js), over the taskbar and under the camps. */
+.wallpaper .corner-clock {
+  position: absolute; right: var(--right); bottom: 104px; z-index: 3; zoom: var(--ui, 1); pointer-events: none;
+  text-align: right; color: var(--paper); text-shadow: 0 0 3px #05081666, 0 0 12px #05081640, 0 2px 24px #05081699;
+}
+.corner-clock p { margin: 0; font: 500 148px/.82 "Cormorant Garamond", serif; font-variant-numeric: lining-nums tabular-nums; letter-spacing: -.02em; }
+.corner-clock i { font-style: normal; }
+.corner-clock small { display: block; margin-top: 26px; font: 400 15px/1 "JetBrains Mono", monospace; letter-spacing: .14em; text-shadow: 0 0 2px #050816b3, 0 0 9px #050816b3, 0 1px 20px #05081699; }

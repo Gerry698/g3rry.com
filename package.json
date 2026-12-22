@@ -13,7 +13,8 @@
     "test": "node --test scripts/photos.test.mjs",
     "build": "node scripts/build.mjs",
     "check": "node scripts/check.mjs",
-    "preview": "node scripts/preview.mjs"
+    "preview": "node scripts/preview.mjs",
+    "wallpaper": "node scripts/build.mjs && node scripts/wallpaper.mjs"
   },
   "devDependencies": {
     "@fontsource/archivo-black": "5.3.0",
