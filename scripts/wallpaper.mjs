@@ -50,6 +50,8 @@ change(/ data-chart="[^"]*"/g, '');
 // camera's panel (host.js answers them).
 const arrow = (attributes, label, path) => `<button type="button" ${attributes} aria-label="${label}"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="${path}"/></svg></button>`;
 change(/(<nav class="mountain-route"[^>]*>)([\s\S]*?)(<\/nav>)/, (_, open, stops, close) => open + arrow('class="route-step is-up" data-step="1"', 'Next stop up', 'M3 10.5 8 5.5l5 5') + stops + arrow('class="route-step is-down" data-step="-1"', 'Next stop down', 'M3 5.5l5 5 5-5') + close);
+// The whole mountain has no mark on the site, where the wheel and Escape lead back to it: here it is a stop like the others.
+change(/(<ul class="mountain-beyond"[^>]*>)/, '$1\n        <li class="beyond-whole" data-beyond="whole"><a href="#"><span class="camp-number"></span><span class="camp-title">The mountain</span></a></li>');
 change(/(<p class="freecam-hint"[^>]*>[^<]*<\/p>)/, '$1\n      <div class="freecam-keys">' + [
   ['.07 0 1', 'Turn left', 'M10.5 3 5.5 8l5 5'], ['-.07 0 1', 'Turn right', 'M5.5 3l5 5-5 5'], ['0 .07 1', 'Higher', 'M3 10.5 8 5.5l5 5'], ['0 -.07 1', 'Lower', 'M3 5.5l5 5 5-5'],
   ['0 0 .8', 'Nearer', 'M8 3v10M3 8h10'], ['0 0 1.25', 'Farther', 'M3 8h10']
