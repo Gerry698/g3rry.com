@@ -314,13 +314,16 @@ async function start() {
   const groundView = pose => pose.eye ? pose : { eye: clampToGround(eyeOf(pose), terrain), target: pose.target };
   // The opening orbit starts from rest once the mountain is revealed and reaches full speed over 2.5 s, so it hardly
   // drifts from the traced outline while that fades. `lag` is how far the orbit's own time trails the clock.
+  // A host slows the walks round the mountain and round the Heart (`pace`, a part of the site's own speed): what looks
+  // calm on a page is dizzy behind a desktop all day. Of a time to come, `turned` tells how far they will be by then.
   let orbitSpeed = 0, lag = 0;
   const still = time => reduced.matches ? 0 : time;
-  const poseAt = (index, time) => index === BELOW ? heartPose(HEART.at, HEART.orbit, still(time), pointer, layout)
+  const turned = time => clock - lag + (time - clock) * (host ? host.pace : 1);
+  const poseAt = (index, time) => index === BELOW ? heartPose(HEART.at, HEART.orbit, still(host ? turned(time) : time), pointer, layout)
     : index === ABOVE ? spacePose(renderer.beyond.away, still(time), pointer, layout)
     : index === VALLEY ? sway(valley, still(time), pointer)
     : index === DOWN ? sway(downstream, still(time), pointer)
-    : index === IDLE ? idlePose(reduced.matches ? 0 : time - lag) : sway(stations[index], still(time), pointer);
+    : index === IDLE ? idlePose(still(turned(time))) : sway(stations[index], still(time), pointer);
 
   // inside: the lens is in the chamber of the Heart. sky: how near the moon has come (1 at Moonward).
   const state = { index: IDLE, travel: null, started: false, progress: -1, arrived: 0, inside: false, sky: 0, aimed: false, bearing: null };
@@ -950,7 +953,7 @@ async function start() {
     // so the mountain then appears exactly under the outline that was traced for that view.
     if (loading.revealed || state.index !== IDLE || state.travel) {
       clock += delta;
-      lag += delta * (1 - orbitSpeed);
+      lag += delta * (1 - orbitSpeed * (host ? host.pace : 1));
       orbitSpeed = Math.min(1, orbitSpeed + delta / 2.5);
     }
     if (loading.revealed) fadeIn = Math.min(1, fadeIn + delta / 1.6);

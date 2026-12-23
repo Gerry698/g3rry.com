@@ -6,6 +6,7 @@
 const WORDS = {
   camera: ['Camera', '镜头'], camera_tour: ['Tour the camps', '自动巡游各站'], camera_stay: ['Stay at one view', '停在一处'],
   stage: ['View', '停留位置'], stage_overview: ['The whole mountain, circling', '全景（缓慢绕山）'],
+  turning: ['Turning speed (%, 0 stands still)', '转动速度（%，0 为静止）'],
   dwell: ['Minutes before the camera moves on or back', '停留多久后继续或返回（分钟）'],
   offtrail: ['Tour the moon, the Heart and the Valley too', '巡游包括月球、山心和山谷'],
   time: ['Time of day', '时间'], time_live: ['Your clock', '跟随本机时间'], time_set: ['Always the same hour', '固定时刻'],
@@ -26,9 +27,9 @@ const STOPS = {
   trailhead: '起点 · 路线', photography: '二号营地 · 摄影', phantom: '三号营地 · 幻影', tools: '四号营地 · 工具', notes: '五号营地 · 笔记', mail: '六号营地 · 信箱',
   summit: '山顶 · 留言簿', moonward: '山顶之外 · 月球', heart: '山路之下 · 山心', valley: '顺流而下 · 山谷'
 };
-const DESCRIPTION = `A snow mountain at your own hour of the day, under the weather outside your window. The camera flies from camp to camp up to the summit, then on to the moon, into the heart of the mountain and down to the valley.
+const DESCRIPTION = `A snow mountain at your own hour of the day, under the weather outside your window. The camera circles it slowly. With a click it flies to a camp, the summit, the moon, the heart of the mountain or the valley.
 
-- Tour every stop, or stay at one view.
+- Stay at one view, or tour every stop. Set how fast the camera circles, down to standing still.
 - Live weather and time, or your own choice of both.
 - A clock with the date in the sky, behind the mountain, or in the lower right corner, or none. It steps aside while the camera flies.
 - Click a stop on the right to fly there, or go one by one with the arrows. Click the time for the hour, the weather and a free camera.
@@ -37,9 +38,9 @@ const DESCRIPTION = `A snow mountain at your own hour of the day, under the weat
 
 Network: it asks g3rry.com for the weather when it starts and then once an hour. The place is your city as read from your IP address, and it is not stored. When it starts it also reads the public guestbook and the list of flags there, to know how many flags fly on the summit. Offline it keeps the last weather it had, or makes its own, and everything else works.
 
-雪山，跟随你的本机时间和所在地的天气。镜头从一个营地飞到下一个，直到山顶，再去月球、山心和山谷。
+雪山，跟随你的本机时间和所在地的天气。镜头绕着它缓缓转动；点一下，就能飞到营地、山顶、月球、山心或山谷。
 
-- 可以自动巡游各站，也可以停在一处。
+- 默认停在一处，也可以自动巡游各站；转动的快慢可以调，调到 0 就静止。
 - 时间和天气默认实时，也可以自己定。
 - 时钟和日期可以放在天空中（被山体遮挡）、放在右下角，或者关掉；镜头飞行时它会自动隐去。
 - 点右侧的站名，镜头就飞过去，也可以用上下箭头逐站走；点时间，可以调时刻、天气，或打开自由镜头。
@@ -58,8 +59,9 @@ const tenths = (min, max) => ({ type: 'slider', min, max, fraction: true, precis
 
 export function project(stops) {
   const properties = {
-    camera: { ...combo('camera', ['tour', 'stay']), value: 'tour' },
+    camera: { ...combo('camera', ['stay', 'tour']), value: 'stay' },
     stage: { type: 'combo', options: ['overview', ...stops.map(stop => stop.id)].map(id => ({ label: token('stage_' + id), value: id })), value: 'overview', condition: "camera.value == 'stay'" },
+    turning: { ...slider(0, 100), value: 20 },
     dwell: { ...tenths(.5, 60), value: 3 },
     offtrail: { type: 'bool', value: true, condition: "camera.value == 'tour'" },
     time: { ...combo('time', ['live', 'set']), value: 'live' },
