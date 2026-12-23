@@ -7,7 +7,7 @@
   // js: the mark the styles wait for (the site's veil.js sets it there).
   root.classList.add('js', 'wallpaper');
 
-  const settings = { camera: 'tour', stage: 'overview', dwell: 3, offtrail: true, time: 'live', hour: 12, weather: 'live', strength: 70, readout: true, route: true, sound: 'off', musicvolume: 60, clock: 'sky', clock24: true, textsize: 100, lines: '1440' };
+  const settings = { camera: 'stay', stage: 'overview', turning: 20, dwell: 3, offtrail: true, time: 'live', hour: 12, weather: 'live', strength: 70, readout: true, route: true, sound: 'off', musicvolume: 60, clock: 'sky', clock24: true, textsize: 100, lines: '1440' };
   let lens = null;     // the page's side, once the mountain is built
   let rest = 0;        // seconds at rest at this stop
   let sent = false;    // a setting has just asked for another view: go at once, not when the rest is over
@@ -160,6 +160,8 @@
     fps: 30,
     get lines() { return Number(settings.lines) || 0; },
     get whole() { return settings.clock24; },
+    // How fast the lens walks round the mountain and the Heart, against the site's own speed.
+    get pace() { return settings.turning / 100; },
     // The whole mountain's own mark on the line of stops (scripts/wallpaper.mjs): lit when the lens is there or on its way.
     mark(whole) {
       const link = document.querySelector('.beyond-whole a');
