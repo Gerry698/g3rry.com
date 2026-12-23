@@ -1,19 +1,80 @@
 /* The mountain as a desktop wallpaper (host.js): the scene, the two instruments in the corner and the camps down the side.
    The words that lead into the site's pages stay on the site. */
 .wallpaper .mountain-skip, .wallpaper .mountain-who, .wallpaper .mountain-intro, .wallpaper .mountain-card, .wallpaper .mountain-cue,
-.wallpaper .mountain-nudge, .wallpaper .mountain-sound, .wallpaper .mountain-freecam, .wallpaper .almanac-free { display: none !important; }
+.wallpaper .mountain-nudge, .wallpaper .mountain-sound, .wallpaper .freecam-hint { display: none !important; }
 .no-readout .mountain-top, .no-route .mountain-route { display: none !important; }
 
+/* No keyboard reaches a wallpaper: the ring that shows its place would only be left standing after a click. */
+.wallpaper :focus-visible { outline: none !important; box-shadow: none !important; }
+
+/* Without WebGL 2 there is no mountain: its picture (mountain.css), and not the site's list of pages. */
+.wallpaper.mountain-static body > * { display: none; }
+.wallpaper.mountain-static body { min-height: 100vh; background: url(mountain/social.jpg) center / cover; }
+
 /* --ui (host.js): how many screen pixels to one of the page's. */
-.wallpaper .mountain-top, .wallpaper .mountain-route, .wallpaper .mountain-almanac { zoom: var(--ui, 1); }
+.wallpaper .mountain-top, .wallpaper .mountain-route, .wallpaper .mountain-almanac, .wallpaper .mountain-freecam { zoom: var(--ui, 1); }
 .wallpaper { --left: 72px; --right: 72px; user-select: none; }
 .wallpaper .mountain-top { justify-content: flex-end; }
+
+/* The line of stops is the wallpaper's only way about, without a wheel or keys: its marks are bigger than on the site
+   and light rather than dark, each answers over the whole of its row, and the names of all of them come out when the
+   mouse is near, and at the start (is-naming). */
+.js.wallpaper:not(.mountain-static) .mountain-route { gap: 1.75rem; }
+.js.wallpaper:not(.mountain-static) .mountain-route a { position: relative; }
+.js.wallpaper:not(.mountain-static) .mountain-route a::before { content: ""; position: absolute; inset: -.6rem -1.7rem -.6rem -1rem; }
+.js.wallpaper:not(.mountain-static) .camp-title { font-size: .78rem; color: var(--paper); }
+.js.wallpaper:not(.mountain-static) .mountain-route:hover .camp-title, .js.wallpaper.is-naming:not(.mountain-static) .camp-title { opacity: .86; transform: none; }
+.js.wallpaper:not(.mountain-static) .mountain-route a:hover .camp-title { opacity: 1; color: var(--lantern); }
+.js.wallpaper:not(.mountain-static) .mountain-route li:not(.beyond-above) .camp-number::after { background: var(--paper); border-color: var(--paper); box-shadow: 0 0 0 2px #05081673, 0 0 9px #050816b3; }
+.js.wallpaper:not(.mountain-static) .mountain-route .beyond-above .camp-number::after { background: radial-gradient(circle at 74% 30%, transparent 5.4px, var(--paper) 6px); filter: drop-shadow(0 0 3px #050816); }
+.js.wallpaper:not(.mountain-static) .mountain-route ol .camp-number::after { width: 9px; height: 9px; }
+.js.wallpaper:not(.mountain-static) .mountain-route .beyond-below .camp-number::after { width: 9px; height: 9px; }
+.js.wallpaper:not(.mountain-static) .mountain-route .beyond-down .camp-number::after { width: 17px; height: 5px; border-radius: 3px; }
+.js.wallpaper:not(.mountain-static) .mountain-route a:hover .camp-number::after, .js.wallpaper:not(.mountain-static) .mountain-route li:not(.beyond-above) [aria-current] .camp-number::after { background: var(--lantern); border-color: var(--lantern); }
+.js.wallpaper:not(.mountain-static) .mountain-route .beyond-above a:is(:hover, [aria-current]) .camp-number::after { background: radial-gradient(circle at 74% 30%, transparent 5.4px, var(--lantern) 6px); }
+.js.wallpaper:not(.mountain-static) .mountain-route [aria-current] .camp-title { opacity: 1; color: var(--lantern); }
+
+/* A screen on its side: the site keeps a phone's few marks at the edge; here there is room for the whole line. */
+@media (max-aspect-ratio: 9/10) {
+  .js.wallpaper:not(.mountain-static) .mountain-route { top: 150px; right: var(--right); gap: 1.75rem; }
+  .js.wallpaper:not(.mountain-static) .mountain-route ol { gap: 1.15rem; }
+  .js.wallpaper:not(.mountain-static) .mountain-beyond li::before { height: 1.15rem; }
+  .js.wallpaper:not(.mountain-static) .camp-title { display: inline; }
+  .wallpaper .mountain-top { padding: 22px var(--right); }
+}
+
+/* A step up or down the line, where the wheel would do it; and the free camera's turns. */
+.route-step, .freecam-keys button {
+  display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 1px solid var(--faint); border-radius: 50%;
+  background: #0508162e; color: var(--paper); transition: background .25s, border-color .25s, color .25s;
+}
+.route-step svg, .freecam-keys svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.route-step:hover, .freecam-keys button:hover { background: #f7f3ec24; border-color: var(--lantern); color: var(--lantern); }
+.route-step:active, .freecam-keys button:active { background: #ffcf7d40; }
+.route-step { margin-right: calc(.525rem - 17px); }
+.route-step.is-up { order: -2; }
+.route-step.is-down { order: 3; }
+
+/* The readout opens the sky menu, and says so. */
+.wallpaper .mountain-sky { position: relative; }
+.wallpaper .mountain-sky::before { content: ""; position: absolute; inset: -12px -20px -30px 0; }
+.wallpaper .mountain-sky::after {
+  content: "Hour · Weather · Free camera"; position: absolute; right: 0; top: calc(100% + 10px); white-space: nowrap; pointer-events: none;
+  font: .66rem/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--paper); text-shadow: 0 0 3px #050816b3, 0 1px 14px #050816e6;
+  opacity: 0; transform: translateY(-4px); transition: opacity .3s, transform .3s;
+}
+.wallpaper .mountain-sky:hover::after, .wallpaper.is-naming .mountain-sky::after { opacity: .9; transform: none; }
+.wallpaper .mountain-sky:hover { color: var(--lantern); }
+.wallpaper .mountain-sky[aria-expanded="true"]::after { opacity: 0; }
 
 /* No text on the left, so no shade behind it. The sky menu opens on the right, under the readout and clear of the
    desktop's icons, and brings its own shade. */
 .js.wallpaper:not(.mountain-static) .mountain-stage::after { display: none; }
 .js.wallpaper:not(.mountain-static) .mountain-stage::before { background: linear-gradient(270deg, #050816b3 0%, #05081673 30%, #05081600 54%); }
-.js.wallpaper:not(.mountain-static) .mountain-almanac { left: auto; right: var(--right); bottom: 110px; max-width: 520px; }
+.js.wallpaper:not(.mountain-static) .mountain-almanac, .js.wallpaper:not(.mountain-static) .mountain-freecam { left: auto; right: var(--right); bottom: 110px; max-width: 520px; }
+.js.wallpaper.is-idle:not(.mountain-static) .mountain-freecam.is-visible:not(:hover) { opacity: 0; transition-duration: 1.6s; }
+.freecam-keys { display: flex; gap: .7rem; margin-top: 1.5rem; }
+.freecam-keys button:nth-child(5) { margin-left: 1rem; }
 .wallpaper .mountain-almanac h2 { font-size: 4rem; }
 .wallpaper .almanac-dial { width: 190px; }
 .wallpaper .almanac-body { gap: 2.6rem; }
@@ -24,6 +85,13 @@
   position: absolute; right: var(--right); bottom: 104px; z-index: 3; zoom: var(--ui, 1); pointer-events: none;
   text-align: right; color: var(--paper); text-shadow: 0 0 3px #05081666, 0 0 12px #05081640, 0 2px 24px #05081699;
 }
+.wallpaper.is-short .corner-clock { right: calc(var(--right) + 185px); }
 .corner-clock p { margin: 0; font: 500 148px/.82 "Cormorant Garamond", serif; font-variant-numeric: lining-nums tabular-nums; letter-spacing: -.02em; }
 .corner-clock i { font-style: normal; }
 .corner-clock small { display: block; margin-top: 26px; font: 400 15px/1 "JetBrains Mono", monospace; letter-spacing: .14em; text-shadow: 0 0 2px #050816b3, 0 0 9px #050816b3, 0 1px 20px #05081699; }
+
+/* On snow or fog by day the free camera's panel stands on white: the corner behind it darkens, and clears with it. */
+.js.wallpaper.mountain-free:not(.mountain-static):not(.mountain-sky-open) .mountain-stage::before {
+  opacity: 1; background: radial-gradient(ellipse 48% 62% at 100% 100%, #050816c4 0%, #050816a3 35%, #05081652 68%, #05081600 100%);
+}
+.js.wallpaper.mountain-free.is-idle:not(.mountain-static):not(.mountain-sky-open) .mountain-stage::before { opacity: 0; transition-duration: 1.6s; }

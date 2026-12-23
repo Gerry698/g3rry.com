@@ -455,7 +455,7 @@ h1, h2, p { margin: 0; }
   content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .8s;
   background: linear-gradient(90deg, #050816b3 0%, #05081666 30%, #05081600 52%);
 }
-.mountain-sky-open .mountain-stage::before { opacity: 1; }
+.js.mountain-sky-open:not(.mountain-static) .mountain-stage::before { opacity: 1; }
 
 /* Debug: previews that pause animation frames also freeze transitions mid-way. */
 .mountain-still *, .mountain-still *::before, .mountain-still *::after { transition: none !important; animation: none !important; }

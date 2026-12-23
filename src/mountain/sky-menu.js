@@ -15,7 +15,11 @@ const node = (tag, attributes, parent) => {
 };
 const wrap = hour => (hour % 24 + 24) % 24;
 const fixed = value => value.toFixed(2);
-export const clockText = hour => { const m = Math.round(wrap(hour) * 60) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+// The minute that is running, as every clock shows it. (A host's clock may count to twelve.)
+export const clockText = hour => {
+  const m = Math.floor(wrap(hour) * 60 + 1e-6) % 1440, h = Math.floor(m / 60);
+  return (window.g3host?.whole === false ? String(h % 12 || 12) : String(h).padStart(2, '0')) + ':' + String(m % 60).padStart(2, '0');
+};
 const daytime = (hour, { rise, set }) => hour >= rise && hour < set;
 const clockHour = (date = new Date()) => date.getHours() + date.getMinutes() / 60 + date.getSeconds() / 3600;
 

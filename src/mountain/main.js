@@ -48,7 +48,8 @@ const ui = Object.fromEntries(['intro', 'begin', 'card', 'card-kicker', 'card-co
 const host = window.g3host || null;
 const params = new URLSearchParams(host ? host.query : location.search);
 const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
-const reduced = { get matches() { return reducedQuery.matches || params.get('motion') === 'reduce'; } };
+// (Not under a host: there the flights are what was asked for, and its settings can hold the lens at one view.)
+const reduced = { get matches() { return !host && reducedQuery.matches || params.get('motion') === 'reduce'; } };
 // The weather where the visitor is (the weather Worker, weather/), asked at once so it is usually in before the
 // mountain shows, and again every half hour the page stays open. Without it (or with ?weather=) the valley keeps the
 // day's own weather (weather.js).
@@ -338,7 +339,12 @@ async function start() {
   function go(index) {
     if (index !== VALLEY && index !== DOWN) index = clamp(index, lowest, highest);
     // The passage through the rock, in or out of the Heart, is not interrupted; nor is the flight to the moon or back.
-    if (!Number.isFinite(index) || state.travel?.through || state.travel?.space) return;
+    if (!Number.isFinite(index)) return;
+    if (state.travel?.through || state.travel?.space) {
+      // On a desktop a click then would look like one that is not taken: it is kept for the landing, and marked now.
+      if (host) { waiting = null; onward = index === state.travel.to ? null : index; markRoute(index); }
+      return;
+    }
     // Between the Heart and the moon the way leads through the open air: out to the opening view first, then on.
     onward = null;
     if ((index === ABOVE && state.inside) || (index === BELOW && state.index === ABOVE)) { onward = index; index = IDLE; }
@@ -399,6 +405,12 @@ async function start() {
   // twice: the first only calls it (a line of text, a sound, its marker, a glow where it is), the second goes.
   function step(direction) {
     const at = heading(), next = at + direction;
+    // A host's line of stops takes in the Valley too, and has no words to call a chapter with: every step goes.
+    if (host && at !== VALLEY) {
+      const line = [DOWN, BELOW, IDLE, ...items.keys(), ABOVE].filter(Number.isFinite), to = line[line.indexOf(onward ?? at) + direction];
+      if (to !== undefined) go(to);
+      return;
+    }
     // From the valley, under the sky menu, a step up the page leaves for the opening view.
     if (at === VALLEY) { if (direction > 0) go(IDLE); return; }
     // Down the river, a step on climbs back to the trailhead, a step back to the opening view.
@@ -435,8 +447,16 @@ async function start() {
   // river from the waterfall, where the hour and the weather show in full; Done climbs back to where it was (out of the
   // Heart and back into it, if that is where it was opened). Opened from the free camera, the lens stays where it is.
   let skyReturn = IDLE;
+  // Asked for in a flight that is not interrupted, a host has it when the lens lands (arrive()).
+  let waiting = null;
+  function later(act) {
+    if (!host || !(state.travel?.through || state.travel?.space)) return false;
+    waiting = act;
+    onward = null;
+    return true;
+  }
   function openSky() {
-    if (sky.open || state.travel?.through || state.travel?.space) return;
+    if (sky.open || later(openSky) || state.travel?.through || state.travel?.space) return;
     skyReturn = heading();
     if (free) freeView.hide();
     sky.show();
@@ -464,7 +484,7 @@ async function start() {
   document.querySelector('#freecam-hint').textContent = touch ? 'Drag to orbit · pinch to zoom' : 'Drag to orbit · scroll to zoom';
   function enterFree() {
     // Not from inside the mountain or on the way through its rock: the lens has to be out under the sky first.
-    if (free || state.inside || state.sky > 0 || state.travel?.through) return;
+    if (free || later(enterFree) || state.inside || state.sky > 0 || state.travel?.through) return;
     closeSky();
     hideNudge();
     const from = current || poseAt(state.index, clock);
@@ -583,7 +603,8 @@ async function start() {
     if (!host) history.replaceState(null, '', entry ? '#' + entry.id : location.pathname + location.search);
     if (entry) prefetch(entry.href);
     tellSound();
-    if (onward !== null) { const next = onward; onward = null; go(next); }
+    if (waiting) { const act = waiting; waiting = null; act(); }
+    else if (onward !== null) { const next = onward; onward = null; go(next); }
   }
 
   // A camp reached is a camp likely entered: fetch its page ahead, so the black after the transition is brief.
@@ -725,17 +746,28 @@ async function start() {
     if (!press || free) return;
     const dx = event.clientX - press.x, dy = event.clientY - press.y;
     press = null;
+    if (host) { dragged = Math.hypot(dx, dy) > 12; return; }
     if (Math.abs(dy) > 40 && Math.abs(dy) > Math.abs(dx)) { step(dy < 0 ? 1 : -1); return; }
     if (Math.hypot(dx, dy) > 12) return;
     // In the chamber a touch on the pool is a drop of water.
     if (state.inside) { if (!state.travel) touchPool(event.clientX, event.clientY); return; }
     if (sky.open) return;
     const hit = pick(event.clientX, event.clientY);
-    // On a desktop most clicks are not meant for the mountain: only a lantern, the door or the moon answers, and the
-    // one the lens rests at sends it back out to the opening view.
-    if (host) { if (hit !== null) go(hit === heading() ? IDLE : hit); return; }
     if (hit !== null) go(hit);
     else if (heading() < items.length - 1) step(1);
+  });
+  // On a desktop most clicks are not meant for the mountain: only a lantern, the door or the moon answers, and the one
+  // the lens rests at sends it back out to the opening view. It goes by the click alone, as the press before it may
+  // never have reached the page.
+  let dragged = false;
+  if (host) canvas.addEventListener('click', event => {
+    const drag = dragged;
+    dragged = false;
+    if (drag || free) return;
+    if (state.inside) { if (!state.travel) touchPool(event.clientX, event.clientY); return; }
+    if (sky.open) return;
+    const hit = pick(event.clientX, event.clientY);
+    if (hit !== null) go(hit === heading() ? IDLE : hit);
   });
   let pointerSeen = -Infinity;
   canvas.addEventListener('pointermove', event => {
@@ -853,7 +885,7 @@ async function start() {
   }
   // A drop the visitor made is heard; the pool's own, falling now and then, only seen.
   function drop(x, z, strength, heard = false) {
-    renderer.beyond.drip(x, z, clock, strength);
+    renderer.beyond.drip(x, z, clock - epoch, strength);
     if (heard) sound.play('drip', { pan: panOf([x, HEART.water, z]), strength });
   }
 
@@ -881,7 +913,7 @@ async function start() {
     stale = false;
     // A host can hold the frame to a number of lines (its shorter side), whatever the screen's own.
     const finest = host?.lines ? host.lines / Math.max(1, Math.min(canvas.clientWidth, canvas.clientHeight)) : Infinity;
-    const dpr = Math.min(devicePixelRatio || 1, quality.dpr, finest) * scaleFactor;
+    const dpr = Math.min(host ? 1 : devicePixelRatio || 1, quality.dpr, finest) * scaleFactor;
     const width = Math.max(1, Math.round(canvas.clientWidth * dpr)), height = Math.max(1, Math.round(canvas.clientHeight * dpr));
     if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
     renderer.resize(width, height);
@@ -894,6 +926,18 @@ async function start() {
   // Things that happen on their own time: drops from the chamber's roof, shooting stars past the summit.
   const chance = random(97);
   let nextDrop = 3, meteor = null, nextMeteor = 4, cameraRight = [1, 0, 0], cameraEye = [0, 0, 0], lastHeard = -1;
+  // The shaders have their time in 32 bits: after a day or two of it rain and water would go in visible steps. Under a
+  // host the picture may stay up for weeks, so its time starts again from zero whenever nobody can see the jump: in the
+  // dark of the way through the rock, or coming back from a pause; and where neither happens for a day, in a short dip
+  // of its own.
+  const HOUR = 3600;
+  let epoch = 0, dip = 0;
+  const renew = after => { if (clock - epoch > after) epoch = clock; };
+  function ageing(delta, travel, fade) {
+    dip = clamp(dip + (host && !travel && clock - epoch > 24 * HOUR ? delta : -delta) / 1.2, 0, 1);
+    if (host && (dip === 1 || travel?.through && fade < .02)) renew(3 * HOUR);
+    return fade * (1 - easeInOut(dip));
+  }
   const panOf = at => clamp(dot(normalize(sub(at, cameraEye)), cameraRight) * 1.2, -1, 1);
 
   function draw(now) {
@@ -946,6 +990,7 @@ async function start() {
       pose = poseAt(state.index, clock);
       state.progress = progressOf(state.index);
     }
+    fade = ageing(delta, travel, fade);
     // The light: the Heart is lit by itself (its grade changes while the frame is black); everything else by the hour,
     // the same above the clouds as below, with the air thinning towards the summit and gone on the way to the moon.
     const heaven = weather.now();
@@ -1051,7 +1096,7 @@ async function start() {
       company.amounts[i] = lerp(company.amounts[i], Math.min(COMPANY, company.heard[i]), Math.min(1, delta * .9));
       company.embers[i] = lerp(company.embers[i], warmAt(i), Math.min(1, delta * .9));
     }
-    renderer.render({ eye, view, viewProj, invViewProj: viewProjInverse, fov, time: clock, palette, fade, markers, beyond, weather: heaven, storm: lightning, company, hide: debugHide, canvasWidth: canvas.width, canvasHeight: canvas.height });
+    renderer.render({ eye, view, viewProj, invViewProj: viewProjInverse, fov, time: clock - epoch, palette, fade, markers, beyond, weather: heaven, storm: lightning, company, hide: debugHide, canvasWidth: canvas.width, canvasHeight: canvas.height });
 
     // The canvas may reach under the browser's bars, so screen positions are measured on its own box.
     const box = [canvas.clientWidth, canvas.clientHeight];
@@ -1187,11 +1232,15 @@ async function start() {
   if (host) host.ready({
     stops: stops.map(([index, entry]) => ({ index, id: entry.id, camp: isCamp(index) })), overview: IDLE,
     get at() { return heading(); },
-    // Under way, or under the sky menu: not to be sent anywhere now.
-    get busy() { return Boolean(state.travel || onward !== null || sky.open || loading.active); },
-    go, resize,
+    // Under way, under the sky menu or in the visitor's own hands: not to be sent anywhere now.
+    get busy() { return Boolean(state.travel || waiting || onward !== null || sky.open || free || loading.active); },
+    get free() { return Boolean(free); },
+    get menu() { return sky.open; },
+    go, step, resize, closeMenu: doneSky,
+    // The free camera without a drag or a wheel: round, up or down by a part of a turn, nearer or farther by a factor.
+    orbit(az, el, factor) { if (free) { turn(az, el, 1); zoom(factor); } },
     // Back from a pause, in which the hourly question was not put: put it now if it is due.
-    refreshSky: () => { if (performance.now() - askedAt >= skyEvery) refreshSky(); },
+    resume() { renew(HOUR); if (performance.now() - askedAt >= skyEvery) refreshSky(); },
     weather: (kind, intensity) => weather.set(kind, intensity, true), hour: value => weather.setHour(value),
     sound, setSound
   });
