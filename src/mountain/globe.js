@@ -18,7 +18,7 @@ export function createGlobe(canvas, camps) {
   return function draw({ az, el, dist }) {
     const css = canvas.clientWidth;
     if (!css) return;
-    const dpr = Math.min(devicePixelRatio || 1, 2), size = Math.round(css * dpr);
+    const dpr = Math.min((devicePixelRatio || 1) * (canvas.currentCSSZoom || 1), 2), size = Math.round(css * dpr);
     if (canvas.width !== size) { canvas.width = size; canvas.height = size; }
     const c = size / 2, R = size * .42;
     const lift = clamp(el + .5, .25, 1.45);
