@@ -374,7 +374,8 @@ async function start() {
     state.started = true;
     showCard(null);
     root.classList.toggle('mountain-climbing', stop(index) !== null);
-    markRoute(index);
+    // On the way between the Heart and the moon a host's line shows where it leads, not the open air between.
+    markRoute(host && onward !== null ? onward : index);
     tellSound();
   }
   // Where the moon is to be for the flight out. The one in the sky, if it is up and anywhere the lens can turn to as
@@ -718,6 +719,7 @@ async function start() {
       entry.item.classList.toggle('is-passed', isCamp(i) && i < index);
     }
     root.classList.toggle('mountain-off-trail', chapters.has(index));
+    host?.mark(index === IDLE);
   }
 
   // Input: one camp per wheel gesture; a pause of 180 ms starts a new gesture. With the free camera the wheel zooms;

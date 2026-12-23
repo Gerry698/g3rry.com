@@ -120,9 +120,12 @@
     event.preventDefault();
   }, true);
   addEventListener('click', event => {
-    const button = event.target.closest?.('[data-step], [data-orbit]');
-    if (!button || !lens) return;
-    if (button.dataset.step) lens.step(Number(button.dataset.step));
+    const button = event.target.closest?.('[data-step], [data-orbit], .beyond-whole a');
+    if (!button) return;
+    event.preventDefault();
+    if (!lens) return;
+    if (button.matches('a')) lens.go(lens.overview);
+    else if (button.dataset.step) lens.step(Number(button.dataset.step));
     else lens.orbit(...button.dataset.orbit.split(' ').map(Number));
   });
 
@@ -157,10 +160,17 @@
     fps: 30,
     get lines() { return Number(settings.lines) || 0; },
     get whole() { return settings.clock24; },
+    // The whole mountain's own mark on the line of stops (scripts/wallpaper.mjs): lit when the lens is there or on its way.
+    mark(whole) {
+      const link = document.querySelector('.beyond-whole a');
+      if (whole) link.setAttribute('aria-current', 'step');
+      else link.removeAttribute('aria-current');
+    },
     // The stop to open at, or null for the opening view.
     first() { const index = settings.camera === 'tour' ? lens.overview : chosen(); return index === lens.overview ? null : index; },
     ready(page) {
       lens = page;
+      host.mark(lens.at === lens.overview);
       apply.time();
       apply.weather();
       apply.sound();

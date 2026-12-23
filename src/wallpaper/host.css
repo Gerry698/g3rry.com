@@ -19,7 +19,8 @@
 /* The line of stops is the wallpaper's only way about, without a wheel or keys: its marks are bigger than on the site
    and light rather than dark, each answers over the whole of its row, and the names of all of them come out when the
    mouse is near, and at the start (is-naming). */
-.js.wallpaper:not(.mountain-static) .mountain-route { gap: 1.75rem; }
+.js.wallpaper:not(.mountain-static) .mountain-route { gap: 1.5rem; }
+.js.wallpaper:not(.mountain-static) .mountain-beyond li::before { height: .95rem; }
 .js.wallpaper:not(.mountain-static) .mountain-route a { position: relative; }
 .js.wallpaper:not(.mountain-static) .mountain-route a::before { content: ""; position: absolute; inset: -.6rem -1.7rem -.6rem -1rem; }
 .js.wallpaper:not(.mountain-static) .camp-title { font-size: .78rem; color: var(--paper); }
@@ -33,12 +34,19 @@
 .js.wallpaper:not(.mountain-static) .mountain-route a:hover .camp-number::after, .js.wallpaper:not(.mountain-static) .mountain-route li:not(.beyond-above) [aria-current] .camp-number::after { background: var(--lantern); border-color: var(--lantern); }
 .js.wallpaper:not(.mountain-static) .mountain-route .beyond-above a:is(:hover, [aria-current]) .camp-number::after { background: radial-gradient(circle at 74% 30%, transparent 5.4px, var(--lantern) 6px); }
 .js.wallpaper:not(.mountain-static) .mountain-route [aria-current] .camp-title { opacity: 1; color: var(--lantern); }
+/* The whole mountain, between the foot of the trail and what lies under it: a small peak. */
+.js.wallpaper:not(.mountain-static) .beyond-whole { order: 0; }
+.js.wallpaper:not(.mountain-static) .beyond-whole::before { bottom: calc(100% + .38rem); }
+.js.wallpaper:not(.mountain-static) .mountain-route .beyond-whole .camp-number { filter: drop-shadow(0 0 3px #050816) drop-shadow(0 0 1px #050816); }
+.js.wallpaper:not(.mountain-static) .mountain-route .beyond-whole .camp-number::after { width: 15px; height: 12px; border: 0; border-radius: 0; box-shadow: none; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+
+/* Room under the line for the clock in the corner (where there is less, the clock moves aside: is-short). */
+@media (min-aspect-ratio: 9/10) { .js.wallpaper:not(.mountain-static):not(.is-short) .mountain-route { top: calc(50% - 28px); } }
 
 /* A screen on its side: the site keeps a phone's few marks at the edge; here there is room for the whole line. */
 @media (max-aspect-ratio: 9/10) {
-  .js.wallpaper:not(.mountain-static) .mountain-route { top: 150px; right: var(--right); gap: 1.75rem; }
+  .js.wallpaper:not(.mountain-static) .mountain-route { top: 150px; right: var(--right); gap: 1.5rem; }
   .js.wallpaper:not(.mountain-static) .mountain-route ol { gap: 1.15rem; }
-  .js.wallpaper:not(.mountain-static) .mountain-beyond li::before { height: 1.15rem; }
   .js.wallpaper:not(.mountain-static) .camp-title { display: inline; }
   .wallpaper .mountain-top { padding: 22px var(--right); }
 }
