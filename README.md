@@ -27,7 +27,7 @@ npm run wallpaper                        # 输出到 wallpaper/，给 Wallpaper 
 npm run wallpaper -- "<Wallpaper Engine>/projects/myprojects/<项目名>"   # 更新编辑器建好的项目：文件、设置项和发布表单
 ```
 
-第一次：在 Wallpaper Engine 的壁纸编辑器里把 `wallpaper/index.html` 拖到「创建壁纸」，关掉编辑器，再对它建好的项目文件夹运行第二条命令。上传创意工坊只能在编辑器里点「创意工坊 → 在创意工坊上分享壁纸」，不要用脚本、steamcmd 或 Steam API，否则会封 Steam 账号；预览图用 `src/wallpaper/preview.jpg`。发布以后，设置项的名字不能改也不能删。
+第一次：在 Wallpaper Engine 的壁纸编辑器里把 `wallpaper/index.html` 拖到「创建壁纸」，关掉编辑器，再对它建好的项目文件夹运行第二条命令。上传创意工坊只能在编辑器里点「创意工坊 → 在创意工坊上分享壁纸」，不要用脚本、steamcmd 或 Steam API，否则会封 Steam 账号；预览图用 `src/wallpaper/preview.gif`（动图，不超过 1 MB；静态的旧图是 `preview.jpg`）。发布以后，设置项的名字不能改也不能删。
 
 设置项和中英文文字在 `src/wallpaper/project.mjs`，行为在 `src/wallpaper/host.js`；页面脚本仍是 `src/mountain/`，两边共用一份。
 

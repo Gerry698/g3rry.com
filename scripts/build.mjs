@@ -423,7 +423,7 @@ await output('index.html', replace(await readFile(path.join(root, 'src/mountain/
   PRELOADS: [...mountainFiles.filter(file => file.endsWith('.woff2')).map(file => '<link rel="preload" href="' + file + '" as="font" type="font/woff2" crossorigin>'),
     ...mountainFiles.filter(file => file.endsWith('.js') && file !== mountainScript && !file.endsWith('/worker.js')).map(file => '<link rel="modulepreload" href="' + file + '">')].join('\n  '),
   INTRO_KICKER: escape(mountain.intro.kicker), INTRO_TITLE: lines(mountain.intro.title), INTRO_DESCRIPTION: escape(mountain.intro.description),
-  INTRO_HINT: escape(mountain.intro.hint), ABOUT: escape(mountain.about), CAMPS: camps.join('\n        '), BEYOND: beyond.join('\n        '), SOUNDS: escape(JSON.stringify(mountainSounds))
+  INTRO_HINT: escape(mountain.intro.hint), DESKTOP_TEXT: escape(mountain.intro.desktop.text), DESKTOP_TITLE: escape(mountain.intro.desktop.title), DESKTOP_HREF: escape(mountain.intro.desktop.href), ABOUT: escape(mountain.about), CAMPS: camps.join('\n        '), BEYOND: beyond.join('\n        '), SOUNDS: escape(JSON.stringify(mountainSounds))
 }));
 // The mountain used to live at /mountain/: old links, camp links (#photography) included, land on the home page.
 const movedCode = Buffer.from("location.replace('/' + location.hash);\n");

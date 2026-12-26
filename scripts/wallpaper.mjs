@@ -43,6 +43,8 @@ change(/\s*<script src="\/assets\/veil-[^>]*><\/script>/, '');
 change(/\s*<link rel="preload"[^>]*as="font"[^>]*>/g, '');
 change(/(<link rel="stylesheet"[^>]*>)/, '$1\n  <link rel="stylesheet" href="host.css">');
 change(/<title>[^<]*<\/title>/, '<title>The Mountain</title>');
+// The way to this wallpaper.
+change(/\s*<a class="mountain-desktop"[^>]*>[\s\S]*?<\/a>/, '');
 // The camps: their names stay; the prints, links and chart that lead into the site go.
 change(/<(div|ul) class="camp-extra[^>]*>[\s\S]*?<\/\1>(?=<\/li>)/g, '');
 change(/ data-chart="[^"]*"/g, '');
@@ -74,9 +76,9 @@ if (before) {
   const { form, properties, localization } = project(stops);
   // Once it is on the Workshop, what the form says is changed in the form.
   if (!before.workshopid) Object.assign(before, form);
-  // The colour Wallpaper Engine's own windows take from the wallpaper, black until one is chosen: the rock at dusk.
+  // The colour Wallpaper Engine's own windows take from the wallpaper, black until one is chosen: the site's ink, #101a24.
   const scheme = before.general?.properties?.schemecolor;
-  if (scheme?.value === '0 0 0') scheme.value = '0.53725 0.29020 0.22745';
+  if (scheme?.value === '0 0 0') scheme.value = '0.06275 0.10196 0.14118';
   before.general = { ...before.general, properties: { ...before.general?.properties, ...properties }, localization };
   await writeFile(projectFile, JSON.stringify(before, null, '\t'));
   console.log('Settings written into its project.json. Close the project in the editor before this, and open it again after.');

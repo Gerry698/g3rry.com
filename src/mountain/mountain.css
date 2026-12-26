@@ -167,13 +167,19 @@ h1, h2, p { margin: 0; }
 .js:not(.mountain-static) .mountain-begin { display: inline-flex; }
 .js:not(.mountain-static):not(.mountain-live) .mountain-begin { opacity: 0; visibility: hidden; transition: none; }
 /* The words come in softly while the line starts to climb. A page opened at a camp shows its card instead, once live. */
-.js:not(.mountain-static) .mountain-intro > :not(.mountain-begin) { animation: mountain-type .9s cubic-bezier(.2, .7, .2, 1) backwards; }
+.js:not(.mountain-static) .mountain-intro > :not(.mountain-begin, .mountain-desktop) { animation: mountain-type .9s cubic-bezier(.2, .7, .2, 1) backwards; }
 .js:not(.mountain-static) .mountain-intro h1 { animation-delay: .08s; }
 .js:not(.mountain-static) .mountain-intro .mountain-lede { animation-delay: .16s; }
 @keyframes mountain-type { from { opacity: 0; transform: translateY(8px); } }
 .js:not(.mountain-live):has(.mountain-route li:target) .mountain-intro { visibility: hidden; }
 .mountain-begin:hover { background: #f7f3ec1f; border-color: var(--mist); }
 .mountain-begin span { color: var(--lantern); }
+/* The mountain as a wallpaper, on Steam: beside the button and with it, where there is a desktop to put it on. */
+.mountain-desktop { display: none; margin-left: 1.8rem; padding: .85rem 0; font: .74rem/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; text-decoration: none; color: var(--mist); transition: color .3s, opacity .9s ease .2s, visibility 0s .2s; }
+.mountain-desktop span { margin-left: .35rem; color: var(--lantern); }
+.mountain-desktop:hover { color: var(--paper); }
+@media (hover: hover) and (min-aspect-ratio: 9/10) { .js:not(.mountain-static) .mountain-desktop { display: inline-block; pointer-events: auto; } }
+.js:not(.mountain-static):not(.mountain-live) .mountain-desktop { opacity: 0; visibility: hidden; transition: none; }
 /* The card's words cross sunlit snow at some camps: a close shade under each letter as well as the wide one. */
 .js:not(.mountain-static) .mountain-card { display: block; opacity: 0; transform: translateY(18px); visibility: hidden; text-shadow: 0 0 3px #05081699, 0 2px 24px #0508168c; }
 .js:not(.mountain-static) .mountain-card.is-visible { opacity: 1; transform: none; visibility: visible; }
