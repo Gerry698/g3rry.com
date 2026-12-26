@@ -5,7 +5,8 @@
     "kicker": "Gerry Zhao · The Ascent",
     "title": "Chasing light.\nKeeping moments.",
     "description": "A little space for the things that catch my eye — on the street, in the quiet, and somewhere in between. Seven camps on one mountain.",
-    "hint": "Scroll or click to climb"
+    "hint": "Scroll or click to climb",
+    "desktop": { "text": "Put it on your desktop", "title": "The Mountain, Now: a live wallpaper for Wallpaper Engine, on Steam", "href": "https://steamcommunity.com/sharedfiles/filedetails/?id=3861442351" }
   },
   "about": "I’m Gerry. This mountain holds what I photograph, what I’m learning, and what I build.",
   "camps": [
